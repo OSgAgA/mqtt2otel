@@ -39,6 +39,28 @@ namespace mqtt2otel.Helper
         }
 
         /// <summary>
+        /// Splits the given key into a path and a name.
+        /// </summary>
+        /// <example>SplitPathAndName("this.is.a.path.name", ".");  ==> ("this.is.a.path", "name")</example>
+        /// <example>SplitPathAndName("name", ".");                 ==> ("", "name")</example>
+        /// <example>SplitPathAndName("a::b::c", "::");             ==> ("a::b", "c")</example>
+        /// <param name="key">The key that should be splitted.</param>
+        /// <param name="separator">The path separator.</param>
+        /// <returns>A tuple containing (path, name).</returns>
+        public static PathAndName SplitPathAndName(string key, string separator)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            ArgumentException.ThrowIfNullOrEmpty(separator);
+
+            int index = key.LastIndexOf(separator, StringComparison.Ordinal);
+
+            if (index < 0)
+                return new PathAndName(key, string.Empty, key);
+
+            return new PathAndName( key, key.Substring(0, index), key.Substring(index + separator.Length));
+        }
+
+        /// <summary>
         /// Recursively flattens an XML node.
         /// </summary>
         /// <param name="node">The XML node to be parsed.</param>

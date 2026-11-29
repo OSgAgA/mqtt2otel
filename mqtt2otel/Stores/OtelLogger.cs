@@ -4,6 +4,7 @@ using mqtt2otel.Interfaces;
 using mqtt2otel.InternalLogging;
 using mqtt2otel.Manifest;
 using mqtt2otel.Parser;
+using mqtt2otel.Shared.Helper;
 using mqtt2otel.Transformation;
 using Newtonsoft.Json.Linq;
 using System;
@@ -107,6 +108,32 @@ namespace mqtt2otel.Stores
                             obj.Remove(messageKey);
                             var additionalAttributes = obj.Select(kvp => new KeyValuePair<string, object?>(kvp.Key, kvp.Value)).ToList();
                             attributes.AddRange(additionalAttributes);
+
+                            var query = attributes.Where(attr => attr.Key == InternalAttributes.LogTimestampKey);
+
+                            if (!query.Any())
+                            {
+                                DateTime? timestampFromRule = null;
+
+                                if (!string.IsNullOrWhiteSpace(rule.Timestamp))
+                                {
+                                    var timestampAsString = this.payloadParser.Parse<string>(rule.Timestamp, context);
+                                    if (DateTimeHelper.TryParseToUtc(timestampAsString, out var tmp))
+                                    {
+                                        timestampFromRule = tmp;
+                                    }
+                                }
+
+                                if (timestampFromRule != null)
+                                {
+                                    attributes.Add(new KeyValuePair<string, object?>(InternalAttributes.LogTimestampKey, timestampFromRule.Value.ToString("O")));
+                                }
+                                else
+                                {
+                                    attributes.Add(new KeyValuePair<string, object?>(InternalAttributes.LogTimestampKey, message.Timestamp.ToString("O")));
+
+                                }
+                            }
                         }
                         else
                         {

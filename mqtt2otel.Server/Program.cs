@@ -21,7 +21,8 @@ namespace mqtt2otel.Server
             var logFactory = Bootstrapper.InitializeLogFactory(appSettings.Logging);
             var internalIds = InternalIds.ReadOrCreate(appSettings);
             var traceIdProvider = new DefaultTraceIdProvider();
-            var localStore = new LocalStore(traceIdProvider);
+            var dateTimeProvider = new DefaultDateTimeProvider();
+            var localStore = new LocalStore(traceIdProvider, dateTimeProvider);
 
             var builder = WebApplication.CreateBuilder(args);
 
@@ -49,8 +50,8 @@ namespace mqtt2otel.Server
             builder.Services.AddSingleton<ProcessorMeter>(new ProcessorMeter());
             builder.Services.AddSingleton<InternalIds>(internalIds);
             builder.Services.AddSingleton<UsageTelemetryMeter>(new UsageTelemetryMeter());
-            builder.Services.AddSingleton<ITraceIdProvider, DefaultTraceIdProvider>();
-            builder.Services.AddSingleton<IDateTimeProvider, DefaultDateTimeProvider>();
+            builder.Services.AddSingleton<ITraceIdProvider>(traceIdProvider);
+            builder.Services.AddSingleton<IDateTimeProvider>(dateTimeProvider);
             builder.Services.AddSingleton<ITraceStore>(localStore);
             builder.Services.AddSingleton<IDynamicSubscriptionStore>(localStore);
             builder.Services.AddSingleton<OtelCollector>();

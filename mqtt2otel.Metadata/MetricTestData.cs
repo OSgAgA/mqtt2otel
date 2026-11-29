@@ -1,4 +1,6 @@
-﻿using mqtt2otel.Shated;
+﻿using mqtt2otel.Helper;
+using mqtt2otel.Shared.Helper;
+using mqtt2otel.Shated;
 using OpenTelemetry.Metrics;
 using System;
 using System.Collections.Generic;
@@ -126,10 +128,19 @@ namespace mqtt2otel.Metadata
                     {
 
                         point.Tags[tag.Key] = tag.Value;
-                    }
-                }
 
-                this.MetricPoints.Add(point);
+                        if (tag.Key == InternalAttributes.TimestampId && tag.Value != null)
+                        {
+                            if (DateTimeHelper.TryParseToUtc(tag.Value.ToString() ?? string.Empty, out var timestamp))
+                            {
+                                point.StartTime = timestamp;
+                                point.EndTime = timestamp;
+                            }
+                        }
+                    }
+
+                    this.MetricPoints.Add(point);
+                }
             }
         }
 

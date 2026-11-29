@@ -22,7 +22,7 @@ namespace mqtt2otel.Manifest
         /// <summary>
         /// Gets the date and time, when the object was created.
         /// </summary>
-        public DateTime Created { get; private set; } = DateTime.Now;
+        public DateTime Created { get; set; } = DateTime.UtcNow;
 
         /// <summary>
         /// Gets the activity context of the span.
@@ -200,31 +200,27 @@ namespace mqtt2otel.Manifest
         /// <summary>
         /// Gets a value indicating whether the span has fully completed and can be created.
         /// </summary>
-        public bool IsCompleted
+        /// <param name="utcNow">The current time.</param>
+        public bool IsCompleted(DateTime utcNow)
         {
-            get
-            {
-                if (this.StartedAsDateTime == null) return false;
-                if (this.CompletedAsDateTime == null) return false;
-                if (this.EndOnCountAsInt != null && this.EndCounter < this.EndOnCountAsInt) return false;
-                if (this.CompletedAsDateTime.Value.AddSeconds(this.WaitForLateSpanEventsInS ?? 5) > DateTime.UtcNow) return false;
+            if (this.StartedAsDateTime == null) return false;
+            if (this.CompletedAsDateTime == null) return false;
+            if (this.EndOnCountAsInt != null && this.EndCounter < this.EndOnCountAsInt) return false;
+            if (this.CompletedAsDateTime.Value.AddSeconds(this.WaitForLateSpanEventsInS ?? 5) > utcNow) return false;
 
-                return true;
-            }
+            return true;
         }
 
         /// <summary>
         /// Gets a value indicating whether the span has fully completed and can be created.
         /// </summary>
-        public bool IsRetentionExceeded
+        /// <param name="utcNow">The current time.</param>
+        public bool IsRetentionExceeded(DateTime utcNow)
         {
-            get
-            {
-                var start = this.CompletedAsDateTime ?? this.Created;
-                if (start.AddSeconds(this.RetentionInSeconds ?? 3600) > DateTime.UtcNow) return false;
+            var start = this.CompletedAsDateTime ?? this.Created;
+            if (start.AddSeconds(this.RetentionInSeconds ?? 3600) > utcNow) return false;
 
-                return true;
-            }
+            return true;
         }
 
         /// <summary>
@@ -255,6 +251,7 @@ namespace mqtt2otel.Manifest
                 if (!string.IsNullOrWhiteSpace(other.Started)) this.Started = other.Started;
                 if (!string.IsNullOrWhiteSpace(other.Completed)) this.Completed = other.Completed;
                 if (other.EndOnCountAsInt != null) this.EndOnCount = other.EndOnCount;
+                if (other.TimestampAsDateTime != null) this.Timestamp = other.Timestamp;
             }
             else // only override null values.
             {
@@ -266,6 +263,7 @@ namespace mqtt2otel.Manifest
                 if (string.IsNullOrWhiteSpace(this.Started)) this.Started = other.Started;
                 if (string.IsNullOrWhiteSpace(this.Completed)) this.Completed = other.Completed;
                 if (this.EndOnCountAsInt == null) this.EndOnCount = other.EndOnCount;
+                if (this.TimestampAsDateTime == null) this.Timestamp = other.Timestamp;
             }
         }
 
@@ -316,13 +314,16 @@ namespace mqtt2otel.Manifest
             {
                 if (evt.TimestampAsDateTime > now)
                 {
-                    evt.TimestampAsDateTime = maxDate;
+                    evt.Timestamp = maxDate.ToString("O");
                     evt.Attributes.Add(new OtelAttribute("mqtt2otel_error_prop_event_timestamp", "Timestamp was in the future."));
                     modified = true;
                 }
 
-                if (evt.TimestampAsDateTime < minDate) minDate = evt.TimestampAsDateTime;
-                if (evt.TimestampAsDateTime > maxDate) maxDate = evt.TimestampAsDateTime;
+                if (evt.TimestampAsDateTime != null)
+                {
+                    if (evt.TimestampAsDateTime < minDate) minDate = evt.TimestampAsDateTime.Value;
+                    if (evt.TimestampAsDateTime > maxDate) maxDate = evt.TimestampAsDateTime.Value;
+                }
             }
 
             if (this.StartedAsDateTime > minDate)

@@ -1,4 +1,7 @@
-﻿using System;
+﻿using mqtt2otel.Helper;
+using mqtt2otel.Interfaces;
+using mqtt2otel.Parser;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -6,6 +9,31 @@ namespace mqtt2otel.Manifest
 {
     public class Rule : NamedIdObject
     {
+        /// <summary>
+        /// The timestamp of the rule. If null it will be either set by the incoming message
+        /// or use the default timestamp UTC-now if no message timestamp data was found.
+        /// </summary>
+        public string? Timestamp { get; set; } = null;
+
+        /// <summary>
+        /// Gets the timestamp as a date time value or null, if no valid timestamp exists.
+        /// </summary>
+        public DateTime? TimestampAsDateTime
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(this.Timestamp))
+                {
+                    if (DateTimeHelper.TryParseToUtc(this.Timestamp, out var timestamp))
+                    {
+                        return timestamp;
+                    }
+                }
+
+                return null;
+            }
+        }
+
         /// <summary>
         /// Gets or sets a value indicating, whether the rule is currently active.
         /// </summary>
@@ -80,5 +108,19 @@ namespace mqtt2otel.Manifest
         /// Gets the lock that can be used to ensure, that access to either <see cref="BlockedItems"/> or <see cref="BlockedItemTopics"/> is thread safe.
         /// </summary>
         internal readonly Lock BlockItemGate = new();
+
+        /// <summary>
+        /// Expands all values by applying the provided parser.
+        /// </summary>
+        /// <param name="parser">The expressions parser.</param>
+        /// <param name="embeddedExpressionParser">The embedded expressions parser.</param>
+        /// <param name="context">The parsing context.</param>
+        public void ExpandBaseRule(IEmbeddedExpressionParser embeddedExpressionParser, IPayloadParser parser, ParsingContext context)
+        {
+            if (!string.IsNullOrWhiteSpace(this.Timestamp))
+            {
+                this.Timestamp = parser.Parse<string>(this.Timestamp, context);
+            }
+        }
     }
 }

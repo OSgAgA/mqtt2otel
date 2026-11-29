@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using mqtt2otel.Helper;
+using mqtt2otel.Interfaces;
 using mqtt2otel.InternalMetrics;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
@@ -66,7 +67,8 @@ namespace mqtt2otel.Tests._30_SystemTests
 
             var loggerMockMqtt = new Mock<ILogger<MqttCoordinator>>();
             var messageProcessor = MessageProcessorAccessor.CreateNew(payloadParser, embeddedExpressionParser, dataStores);
-            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null)));
+            IDateTimeProvider dateTimeProvider = new FakeDateTimeProvider();
+            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null), dateTimeProvider), dateTimeProvider);
 
             try
             {
@@ -78,7 +80,7 @@ namespace mqtt2otel.Tests._30_SystemTests
                 var internalLogger = new Mock<ILogger<OtelCoordinator>>();
                 var exportBuilder = new OtelTestExporterBuilder();
 
-                using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false)))
+                using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false), dateTimeProvider))
                 {
                     otelCoordinator.Connect(manifest);
 

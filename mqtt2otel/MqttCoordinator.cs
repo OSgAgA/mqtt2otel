@@ -7,6 +7,7 @@ using mqtt2otel.Manifest;
 using mqtt2otel.Parser;
 using mqtt2otel.Stores;
 using MQTTnet;
+using MQTTnet.Packets;
 using System.Data;
 using System.Diagnostics;
 using System.Security.Cryptography.X509Certificates;
@@ -102,12 +103,17 @@ namespace mqtt2otel
         private MessageProcessor messageProcessor;
 
         /// <summary>
+        /// A provider for the current date and time.
+        /// </summary>
+        private IDateTimeProvider dateTimeProvider;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="MqttCoordinator"/> class.
         /// </summary>
         /// <param name="internalLogger">The logger for internal log messages.</param>
         /// <param name="meter">The meter used for internal metrics.</param>
         /// <param name="isSimulator">A value indicating whether this class only simulates processing of data, but does not connect to a real mqtt broker.</param>
-        public MqttCoordinator(ILogger<MqttCoordinator> internalLogger, MqttMeter meter, MessageProcessor messageProcessor, IDynamicSubscriptionStore dynamicSubscriptionStore, bool isSimulator = false)
+        public MqttCoordinator(ILogger<MqttCoordinator> internalLogger, MqttMeter meter, MessageProcessor messageProcessor, IDynamicSubscriptionStore dynamicSubscriptionStore, IDateTimeProvider dateTimeProvider, bool isSimulator = false)
         {
             this.internalLogger = internalLogger;
             this.mqttMeter = meter;
@@ -115,6 +121,7 @@ namespace mqtt2otel
             this.isSimulator = isSimulator;
             this.dynamicSubscriptionStore = dynamicSubscriptionStore;
             this.dynamicSubscriptionStore.OnSubscriptionRemoved += this.OnDynamicSubscriptionRemoved;
+            this.dateTimeProvider = dateTimeProvider;
         }
 
         /// <summary>
@@ -433,14 +440,19 @@ namespace mqtt2otel
                     this.mqttMeter.PayloadSize.Record(e.ApplicationMessage.Payload.Length);
 
                     var responseTopic = e.ApplicationMessage.ResponseTopic;
-                    var payload = Encoding.UTF8.GetString(e.ApplicationMessage.Payload);
+                    var payload = e.ApplicationMessage.ConvertPayloadToString();
                     var corrlationData = e.ApplicationMessage.CorrelationData != null ? Encoding.UTF8.GetString(e.ApplicationMessage.CorrelationData) : null;
+
+                    var userProperties = e.ApplicationMessage.UserProperties?.ToUserProperties() ?? new List<UserProperty>();
+                    var timestamp = GenerateTimestampFromUserProperties(userProperties);
 
                     bool success = true;
 
                     foreach (var brokerSubscriptionId in e.ApplicationMessage.SubscriptionIdentifiers)
                     {
-                        var message = new MqttMessage(brokerSubscriptionId, e.ApplicationMessage.Topic, payload, e.ApplicationMessage.UserProperties.ToUserProperties(), responseTopic, corrlationData);
+                        
+                        var message = new MqttMessage(timestamp, brokerSubscriptionId, e.ApplicationMessage.Topic, payload, userProperties, responseTopic, corrlationData);
+
                         success = success && await ProcessReceivedMessage(message);
                     }
 
@@ -462,6 +474,31 @@ namespace mqtt2otel
         }
 
         /// <summary>
+        /// Generates a timestamp from user properties, if a matching property is found, otherwise
+        /// UTC now is returned.
+        /// </summary>
+        /// <param name="userProperties">The user properties to match against.</param>
+        /// <returns>The generetated timestamp.</returns>
+        private DateTime GenerateTimestampFromUserProperties(List<UserProperty> userProperties)
+        {
+            DateTime timestamp = this.dateTimeProvider.GetUtcNow();
+
+            var timestampQuery = userProperties.Where(prop => DateTimeHelper.IsTimestampName(prop.Name));
+            if (timestampQuery.Any())
+            {
+                var userProp = timestampQuery.First();
+                if (DateTimeHelper.TryParseToUtc(userProp.Value, out var tmpTime))
+                {
+                    timestamp = tmpTime;
+                }
+
+                userProperties.Remove(userProp);
+            }
+
+            return timestamp;
+        }
+
+        /// <summary>
         /// Simulates a received mqtt message.
         /// </summary>
         /// <param name="message">The simulated message.</param>
@@ -475,6 +512,7 @@ namespace mqtt2otel
             {
                 if (brokerSubscriptionId == null) return false;
 
+                message.Timestamp = this.GenerateTimestampFromUserProperties(message.UserProperties);
                 message.SubscriptionId = brokerSubscriptionId.Value;
 
                 result = result && await ProcessReceivedMessage(message);

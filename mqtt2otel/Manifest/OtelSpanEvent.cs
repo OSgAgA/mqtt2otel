@@ -18,11 +18,6 @@ namespace mqtt2otel.Manifest
         public string SpanId { get; set; } = string.Empty;
 
         /// <summary>
-        /// Backing field for <see cref="Completed"/> property.
-        /// </summary>
-        private string? timestamp = null;
-
-        /// <summary>
         /// Gets or sets a <see cref="TopicAttributeParser"/> pattern for parsing a topic into attributes.
         /// 
         /// Set to null if no topic parsing should be applied.
@@ -36,36 +31,6 @@ namespace mqtt2otel.Manifest
         /// </summary>
         [InheritedPropertyAttribute]
         public bool? CreateAttributesFromUserProperties { get; set; } = null;
-
-        /// <summary>
-        /// Gets or sets the timestamp, when the event happened. Defaults to DateTime.Now.
-        /// </summary>
-        public string? Timestamp
-        {
-            get => timestamp;
-            set
-            {
-                timestamp = value;
-
-                if (value == null)
-                {
-                    return;
-                }
-                else if (DateTimeHelper.TryParseToUtc(value, out var result))
-                {
-                    this.TimestampAsDateTime = result;
-                }
-                else
-                {
-                    return;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets the timestamp as a date time value or null, if no valid timestamp exists.
-        /// </summary>
-        public DateTime TimestampAsDateTime { get; internal set; } = DateTime.UtcNow;
 
         /// <summary>
         /// Gets or sets the attributes associated with the event.

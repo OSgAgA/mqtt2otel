@@ -13,7 +13,7 @@ namespace mqtt2otel.Provider
         /// <summary>
         /// The start time.
         /// </summary>
-        private static DateTime Start = new DateTime(2026, 01, 01, 10, 00, 42);
+        private static DateTime Start = new DateTime(2026, 01, 01, 10, 00, 42, DateTimeKind.Utc);
 
         /// <summary>
         /// The amount of seconds that will be added to the start time.

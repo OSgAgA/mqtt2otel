@@ -151,7 +151,7 @@
                                                     @foreach (var evt in span.Events)
                                                     {
                                                         <tr data-testid="internal-state-span-event-entry">
-                                                            <td data-testid="internal-state-span-event-timestamp">@evt.TimestampAsDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ")</td>
+                                                            <td data-testid="internal-state-span-event-timestamp">@evt.TimestampAsDateTime?.ToString("yyyy-MM-ddTHH:mm:ssZ")</td>
                                                             <td data-testid="internal-state-span-event-name">@evt.Name</td>
                                                             <td>
                                                                 @foreach (var tag in evt.Attributes)

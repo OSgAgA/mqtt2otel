@@ -2,6 +2,7 @@
 using mqtt2otel.Helper;
 using mqtt2otel.Interfaces;
 using mqtt2otel.Parser;
+using mqtt2otel.Provider;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -17,7 +18,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             var payloadParserMock = new Mock<IPayloadParser>();
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParserMock.Object);
 
-            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
 
             string result = embeddedExpressionParser.Expand("This is a test", context);
 
@@ -29,7 +30,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var payloadParserMock = new Mock<IPayloadParser>();
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParserMock.Object);
-            var context = new Parser.ParsingContext(new List<Variable>() { new Variable() { Key = "test", Value = "important test" } }, new MqttMessage());
+            var context = new Parser.ParsingContext(new List<Variable>() { new Variable() { Key = "test", Value = "important test" } }, new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
 
             string result = embeddedExpressionParser.Expand("This is a $test", context);
 
@@ -42,7 +43,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             var payloadParser = new PayloadParser();
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParser);
 
-            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
 
             string result = embeddedExpressionParser.Expand("My lucky number is: $(84/2)", context);
 
@@ -60,7 +61,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var payloadParserMock = new Mock<IPayloadParser>();
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParserMock.Object);
-            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
 
             embeddedExpressionParser.Expand(input, context);
 
@@ -76,7 +77,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var payloadParserMock = new Mock<IPayloadParser>();
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParserMock.Object);
-            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new Parser.ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
 
             embeddedExpressionParser.Expand(input, context);
 

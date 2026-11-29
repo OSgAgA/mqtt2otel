@@ -8,8 +8,21 @@ namespace mqtt2otel
     /// <summary>
     /// Represents a received mqtt message.
     /// </summary>
-    public class MqttMessage(uint subscriptionId = 0, string topic = "", string payload = "", List<UserProperty>? userProperties = null, string? responseTopic = null, string? correlationData = null)
+    /// <param name="timestamp">The message timestamp.</param>
+    /// <param name="subscriptionId">The id used when subscribing to the broker.</param>
+    /// <param name="topic">The topic from which the message was send.</param>
+    /// <param name="payload">The message payload.</param>
+    /// <param name="userProperties">The message user properties if available.</param>
+    /// <param name="responseTopic">The message response topic if available.</param>
+    /// <param name="correlationData">The correlation data for the response topic.</param>
+    public class MqttMessage(DateTime timestamp, uint subscriptionId = 0, string topic = "", string payload = "", List<UserProperty>? userProperties = null, string? responseTopic = null, string? correlationData = null)
     {
+        /// <summary>
+        /// Gets or sets the timestamp associated with the message. Timestamp is either provided with the message itself,
+        /// e.g. via a user property, or is utc now.
+        /// </summary>
+        public DateTime Timestamp { get; set; } = timestamp;
+
         /// <summary>
         /// Gets or sets the message payload.
         /// </summary>

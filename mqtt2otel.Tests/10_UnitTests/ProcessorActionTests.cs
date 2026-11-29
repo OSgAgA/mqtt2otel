@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using mqtt2otel.Helper;
 using mqtt2otel.Parser;
+using mqtt2otel.Provider;
 using mqtt2otel.Stores;
 using mqtt2otel.Tests.Helper;
 using mqtt2otel.Transformation;
@@ -91,7 +92,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             var subscription = processor.Mqtt.Subscriptions[0];
 
             var messageProcessor = MessageProcessorAccessor.CreateNew(payloadParser, embeddedExpressionParser, dataStores);
-            messageProcessor.ProcessMessage(new MqttMessage(topic: "sensors/device", payload: payload), subscription, processor, null);
+            messageProcessor.ProcessMessage(new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), topic: "sensors/device", payload: payload), subscription, processor, null);
 
             return storedSignals;
         }

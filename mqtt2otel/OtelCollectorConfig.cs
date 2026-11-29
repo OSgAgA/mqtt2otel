@@ -178,7 +178,7 @@ namespace mqtt2otel
         /// <param name="connections">The connections.</param>
         private static void CreateMetricProcessor(StringBuilder sb)
         {
-            string timespanAttribute = $"\"{InternalAttributes.TimespanId}\"";
+            string timespanAttribute = $"\"{InternalAttributes.TimestampId}\"";
 
             sb.AppendLine($"{indent(1)}{metricTransformProcessorName}:");
             sb.AppendLine($"{indent(2)}error_mode: ignore          # a failing statement skips that log instead of dropping the batch");

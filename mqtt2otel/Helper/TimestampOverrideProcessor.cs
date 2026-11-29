@@ -1,4 +1,5 @@
 ﻿using mqtt2otel.InternalMetrics;
+using mqtt2otel.Shared.Helper;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
 using System;
@@ -41,13 +42,11 @@ namespace mqtt2otel.Helper
         {
             record.ForEachScope<object?>((scope, state) => this.GetScope(scope, state), null);
 
-            string timestampKey = "otel_timestamp"; // Should we make this configurable?
-
             DateTime? timestamp = null;
 
-            if (this.scope.ContainsKey(timestampKey))
+            if (this.scope.ContainsKey(InternalAttributes.LogTimestampKey))
             {
-                var timestampObject = this.scope[timestampKey];
+                var timestampObject = this.scope[InternalAttributes.LogTimestampKey];
 
                 if (timestampObject is DateTime timestampAsDateTime) timestamp = timestampAsDateTime;
                 if (timestampObject is string timestampAsString)

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using mqtt2otel.Helper;
+using mqtt2otel.Interfaces;
 using mqtt2otel.InternalMetrics;
 using mqtt2otel.Manifest;
 using mqtt2otel.Metadata;
@@ -79,7 +80,7 @@ namespace mqtt2otel.Tests._30_SystemTests
             manifest.WaitForLateSpanEventsInS = 0;
             manifest.Initialize();
 
-            // Ensure, that logs are send directly.
+            // Ensure, that logs are sen directly.
             foreach (var connection in manifest.OtelConnections)
             {
                 connection.ExportProcessorType = OpenTelemetry.ExportProcessorType.Simple;
@@ -89,9 +90,10 @@ namespace mqtt2otel.Tests._30_SystemTests
             if (testCase.Setup.ValidateManifestOnly) return;
 
             var loggerMockMqtt = new Mock<ILogger<MqttCoordinator>>();
-            var traceStore = new LocalStore(new FakeTraceIdProvider(null));
+            IDateTimeProvider dateTimeProvider = new FakeDateTimeProvider();
+            var traceStore = new LocalStore(new FakeTraceIdProvider(null), dateTimeProvider);
             var messageProcessor = MessageProcessorAccessor.CreateNew(payloadParser, embeddedExpressionParser, dataStores, traceStore, traceStore);
-            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, traceStore);
+            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, traceStore, dateTimeProvider);
 
             this._output.WriteLine($"{DateTime.UtcNow}: Arrange completed.");
 
@@ -106,7 +108,7 @@ namespace mqtt2otel.Tests._30_SystemTests
 
                     await mqttCoordinator.ConnectAndSubscribe(manifest);
 
-                    using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false)))
+                    using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false), dateTimeProvider))
                     {
                         otelCoordinator.Connect(manifest);
                         this._output.WriteLine($"{DateTime.UtcNow}: Processing message {currentIndex + 1}/{testCase.Setup.MqttData.Count}.");
@@ -201,12 +203,25 @@ namespace mqtt2otel.Tests._30_SystemTests
                     var expectedPoint = expectedMetric.MetricPoints[count];
                     count++;
                     AssertEqual(expectedPoint.Value.ToString(), metricPoint.GetValueAsObject(metric.MetricType).ToString(), "MetricPoint.Value");
-                    AssertEqual(expectedPoint.Tags.Count, metricPoint.Tags.Count, "tags.count");
+
+                    var expectedTags = expectedPoint.Tags.Where(tag => !tag.Key.StartsWith(InternalAttributes.InternalAttributePrefix)).ToList().ToDictionary();
+
+                    List<KeyValuePair<string, object?>> actualTags = new();
 
                     foreach (var tag in metricPoint.Tags)
                     {
-                        Assert.True(expectedPoint.Tags.ContainsKey(tag.Key));
-                        AssertEqual(expectedPoint.Tags[tag.Key]?.ToString(), tag.Value?.ToString(), $"Tag.Value for key {tag.Key}");
+                        if (!tag.Key.StartsWith(InternalAttributes.InternalAttributePrefix))
+                        {
+                            actualTags.Add(new KeyValuePair<string, object?>(tag.Key, tag.Value));
+                        }
+                    }
+
+                    AssertEqual(expectedTags.Count, actualTags.Count, "tags.count");
+
+                    foreach (var tag in actualTags)
+                    {
+                        Assert.True(expectedTags.ContainsKey(tag.Key));
+                        AssertEqual(expectedTags[tag.Key]?.ToString(), tag.Value?.ToString(), $"Tag.Value for key {tag.Key}");
                     }
                 }
 

@@ -40,6 +40,11 @@ namespace mqtt2otel
         private ITraceIdProvider traceIdProvider;
 
         /// <summary>
+        /// The provider for generating date and time values.
+        /// </summary>
+        private IDateTimeProvider dateTimeProvider;
+
+        /// <summary>
         /// Stores data for dynamic mqtt subscriptions needed for response topics. The key is the response topic name.
         /// </summary>
         private Dictionary<string, DynamicSubscriptionData> dynamicSubscriptions = new();
@@ -53,9 +58,11 @@ namespace mqtt2otel
         /// Initializes a new instance of the <see cref="LocalStore"/> class.
         /// </summary>
         /// <param name="traceIdProvider">The provider used for generating trace and span ids.</param>
-        public LocalStore(ITraceIdProvider traceIdProvider)
+        /// <param name="dateTimeProvider">The provider used for generating date and time values.</param>
+        public LocalStore(ITraceIdProvider traceIdProvider, IDateTimeProvider dateTimeProvider)
         {
-            this.traceIdProvider = traceIdProvider; 
+            this.traceIdProvider = traceIdProvider;
+            this.dateTimeProvider = dateTimeProvider;
         }
 
         /// <summary>
@@ -228,7 +235,7 @@ namespace mqtt2otel
             {
                 foreach (var context in this.spanContexts)
                 {
-                    if (context.Value.IsExpired && this.spans.TryGetValue(context.Key, out var span))
+                    if (context.Value.IsExpired(this.dateTimeProvider.GetUtcNow()) && this.spans.TryGetValue(context.Key, out var span))
                     {
                         result.Add(span);
                     }
@@ -263,7 +270,8 @@ namespace mqtt2otel
             {
                 foreach (var span in this.spans)
                 {
-                    if (span.Value.IsCompleted || span.Value.IsRetentionExceeded)
+                    var utcNow = this.dateTimeProvider.GetUtcNow();
+                    if (span.Value.IsCompleted(utcNow) || span.Value.IsRetentionExceeded(utcNow))
                     {
                         span.Value.ApplyDefaultValues();
                         span.Value.Context = this.GetOrCreateExistingSpanContextInternal(span.Value.Id);
@@ -289,7 +297,7 @@ namespace mqtt2otel
             {
                 foreach (var context in this.spanContexts)
                 {
-                    if (context.Value.IsExpired) this.spanContexts.Remove(context.Key);
+                    if (context.Value.IsExpired(this.dateTimeProvider.GetUtcNow())) this.spanContexts.Remove(context.Key);
                 }
             }
         }
@@ -349,7 +357,7 @@ namespace mqtt2otel
             }
             else
             {
-                result = new OtelSpanContext();
+                result = new OtelSpanContext(this.dateTimeProvider.GetUtcNow());
                 result.Id = id;
                 result.SpanId = this.traceIdProvider.CreateSpanId();
                 result.TraceId = this.traceIdProvider.CreateTraceId();
@@ -377,7 +385,7 @@ namespace mqtt2otel
             }
             else
             {
-                var data = new DynamicSubscriptionData(topic, subscription, processor);
+                var data = new DynamicSubscriptionData(topic, this.dateTimeProvider.GetUtcNow(), subscription, processor);
 
                 this.dynamicSubscriptions[topic] = data;
             }
@@ -395,7 +403,8 @@ namespace mqtt2otel
                 return this.dynamicSubscriptions[topic];
             }
 
-            var newEntry = new DynamicSubscriptionData(topic);
+            var newEntry = new DynamicSubscriptionData(topic, this.dateTimeProvider.GetUtcNow());
+
             this.dynamicSubscriptions[topic] = newEntry;
 
             return newEntry;
@@ -409,7 +418,7 @@ namespace mqtt2otel
         {
             foreach (var sub in this.dynamicSubscriptions)
             {
-                if (sub.Value.CanBeDeleted)
+                if (sub.Value.CanBeDeleted(this.dateTimeProvider.GetUtcNow()))
                 {
                     this.dynamicSubscriptions.Remove(sub.Key);
                     if (this.OnSubscriptionRemoved != null)

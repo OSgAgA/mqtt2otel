@@ -1,4 +1,5 @@
 ﻿using mqtt2otel.Parser;
+using mqtt2otel.Provider;
 using System.Linq.Expressions;
 
 namespace mqtt2otel.Tests._10_UnitTests
@@ -8,7 +9,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         /// <summary>
         /// Provides an empty parsing context for testing purposes.
         /// </summary>
-        private static ParsingContext _emptyContext = new ParsingContext(new List<Variable>(), new MqttMessage());
+        private static ParsingContext _emptyContext = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
 
         [Fact]
         public async Task ShouldProcessConstantValue()
@@ -34,7 +35,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = "{ \"Test\": { ValueA: 42, ValueB: 10, ValueC: { ValueD: 11 } }, ValueE: 23 }";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<int>($"JSONPATH({pattern})", context);
 
             Assert.Equal(expectedResult, result);
@@ -48,7 +49,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = "{ \"Test\": { ValueA: 42 } }";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(),payload: payload));
 
             var result = parser.ParseExpression<string>("PAYLOAD()", context);
 
@@ -65,7 +66,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             var parser = new PayloadParser();
 
             string payload = string.Empty;
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(),payload: payload));
             var result = parser.ParseExpression<float>(expression, context);
 
             Assert.Equal(expectedResult, result);
@@ -82,7 +83,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = "{ \"Test\": { ValueA: 42 } }";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<DateTime>(expression, context);
 
             Assert.Equal(DateTime.Parse(expectedResult), result);
@@ -103,7 +104,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = "{ \"Test\": { ValueA: 42 } }";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<DateTime>(expression, context);
 
             Assert.Equal(DateTime.Parse(expectedResult), result);
@@ -131,7 +132,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = string.Empty;
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var exception = await Assert.ThrowsAsync<ExpressionParsingException>(async () => parser.ParseExpression<DateTime>(expression, context));
 
             Assert.NotNull(exception);
@@ -162,7 +163,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = string.Empty;
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var exception = await Assert.ThrowsAsync<ExpressionParsingException>(async () => parser.ParseExpression<DateTime>(expression, context));
 
             Assert.NotNull(exception);
@@ -188,7 +189,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = string.Empty;
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var exception = await Assert.ThrowsAsync<ExpressionParsingException>(async () => parser.ParseExpression<DateTime>(expression, context));
 
             Assert.NotNull(exception);
@@ -217,7 +218,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = "  1232134 aA_42 239847";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<string>(expression, context);
 
             Assert.Equal(expectedResult, result);
@@ -233,7 +234,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = "  1232134 aA_42 239847";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<int>(expression, context);
 
             Assert.Equal(expectedResult, result);
@@ -249,7 +250,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = " --2022-02-16--";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<DateTime>(expression, context);
 
             Assert.Equal(DateTime.Parse(expectedResult), result);
@@ -265,7 +266,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             parser.AutoDetectStrategies();
 
             string payload = " <root><child>42</child><child>11</child></root>";
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<int>(expression, context);
 
             Assert.Equal(expectedResult, result);
@@ -280,7 +281,7 @@ namespace mqtt2otel.Tests._10_UnitTests
 
             string payload = "";
             string expectedResult = "world";
-            var context = new ParsingContext(new List<Variable>() { new Variable() { Key = "hello", Value = expectedResult } }, new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>() { new Variable() { Key = "hello", Value = expectedResult } }, new MqttMessage(new FakeDateTimeProvider().GetUtcNow(),payload: payload));
             var result = parser.ParseExpression<string>("VAR('hello')", context);
 
             Assert.Equal(expectedResult, result);
@@ -295,7 +296,7 @@ namespace mqtt2otel.Tests._10_UnitTests
 
             string payload = "";
             int expectedResult = 42;
-            var context = new ParsingContext(new List<Variable>() { new Variable() { Key = "answer", Value = expectedResult } }, new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>() { new Variable() { Key = "answer", Value = expectedResult } }, new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var result = parser.ParseExpression<int>("VAR('answer')", context);
 
             Assert.Equal(expectedResult, result);
@@ -310,7 +311,7 @@ namespace mqtt2otel.Tests._10_UnitTests
 
             string payload = "";
             int expectedResult = 42;
-            var context = new ParsingContext(new List<Variable>() { new Variable() { Key = "answer", Value = expectedResult } }, new MqttMessage(payload: payload));
+            var context = new ParsingContext(new List<Variable>() { new Variable() { Key = "answer", Value = expectedResult } }, new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), payload: payload));
             var exception = await Assert.ThrowsAsync<ExpressionParsingException>(async () => parser.ParseExpression<int>("VAR('question')", context));
         }
     }

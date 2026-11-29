@@ -1,4 +1,5 @@
 ﻿using mqtt2otel.Parser;
+using mqtt2otel.Provider;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -23,7 +24,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         public void ShouldMatchTopicAndReturnExpectedResult(string topic, string pattern, string expected)
         {
             var topicPathParser = new TopicPathStrategy();
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage(topic: topic));
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow(), topic: topic));
 
             object? result = topicPathParser.Parse(pattern, context);
 

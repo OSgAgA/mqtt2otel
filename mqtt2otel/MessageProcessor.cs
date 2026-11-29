@@ -7,6 +7,7 @@ using mqtt2otel.Manifest;
 using mqtt2otel.Parser;
 using mqtt2otel.Shared.Helper;
 using mqtt2otel.Stores;
+using OpenTelemetry.Context.Propagation;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -14,6 +15,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
+using ZLogger;
 
 namespace mqtt2otel
 {
@@ -281,6 +283,7 @@ namespace mqtt2otel
                             try
                             {
                                 var clone = span.Clone();
+                                clone.Created = message.Timestamp;
                                 clone.Attributes = span.Attributes.Combine(ruleClone.Attributes);
                                 clone.Expand(this.embeddedExpressionParser, this.payloadParser, parsingContext);
 
@@ -290,7 +293,7 @@ namespace mqtt2otel
                                     clone.Attributes = clone.Attributes.Combine(message.UserProperties.ToOtelAttributes());
                                 }
 
-                                if (string.IsNullOrEmpty(clone.Started)) clone.Started = this.GetTimestampFromMessageOrUtcNow(message).ToString("O");
+                                if (string.IsNullOrEmpty(clone.Started)) clone.Started = message.Timestamp.ToString("O");
                                 if (clone.Kind == null) clone.Kind = ActivityKind.Internal;
                                 if (clone.Status == null) clone.Status = ActivityStatusCode.Unset;
                                 this.traceStore.StoreSpan(clone);
@@ -312,7 +315,7 @@ namespace mqtt2otel
                             try
                             {
                                 var clone = evt.Clone();
-                                if (string.IsNullOrEmpty(clone.Timestamp)) clone.Timestamp = this.GetTimestampFromMessageOrUtcNow(message).ToString("O");
+                                if (string.IsNullOrEmpty(clone.Timestamp)) clone.Timestamp = message.Timestamp.ToString("O");
                                 clone.Expand(this.payloadParser, this.embeddedExpressionParser, parsingContext);
 
                                 // Add attributes from user properties after expand to avoid code injection via user properties.
@@ -348,7 +351,7 @@ namespace mqtt2otel
                                     clone.Attributes = clone.Attributes.Combine(message.UserProperties.ToOtelAttributes());
                                 }
 
-                                if (string.IsNullOrEmpty(clone.Completed)) clone.Completed = this.GetTimestampFromMessageOrUtcNow(message).ToString("O");
+                                if (string.IsNullOrEmpty(clone.Completed)) clone.Completed = message.Timestamp.ToString("O");
 
                                 this.traceStore.StoreSpan(clone, updateExisting: true, increaseCountBy: 1);
                             }
@@ -521,15 +524,17 @@ namespace mqtt2otel
                             combinedAttributes = combinedAttributes.Combine(message.UserProperties.ToOtelAttributes());
                         }
 
+                        var context = new ParsingContext(subscription.Variables, message);
+
                         if (rule.SpanId != null)
                         {
-                            var spanId = this.embeddedExpressionParser.Expand(rule.SpanId, new ParsingContext(subscription.Variables, message))?.ToString() ?? string.Empty;
+                            var spanId = this.embeddedExpressionParser.Expand(rule.SpanId, context)?.ToString() ?? string.Empty;
 
                             if (!string.IsNullOrWhiteSpace(spanId))
                             {
-                                var context = this.traceStore.GetOrCreateSpanContext(spanId);
-                                combinedAttributes.AddInternalAttribute(InternalAttributes.TraceId, context.TraceId);
-                                combinedAttributes.AddInternalAttribute(InternalAttributes.SpanId, context.SpanId);
+                                var spanContext = this.traceStore.GetOrCreateSpanContext(spanId);
+                                combinedAttributes.AddInternalAttribute(InternalAttributes.TraceId, spanContext.TraceId);
+                                combinedAttributes.AddInternalAttribute(InternalAttributes.SpanId, spanContext.SpanId);
                             }
                         }
 
@@ -588,6 +593,8 @@ namespace mqtt2otel
                 combinedAttributes = combinedAttributes.Combine(TopicAttributeParser.Parse(message.Topic, rule.TopicAttributes));
             }
 
+            combinedAttributes.AddInternalAttribute(InternalAttributes.TimestampId, message.Timestamp.ToString("O"));
+
             IEnumerable<OtelAttribute> expandedAttributes = this.embeddedExpressionParser.Expand(combinedAttributes, new ParsingContext(variables, message));
 
 
@@ -596,7 +603,6 @@ namespace mqtt2otel
                 var context = new ParsingContext(variables, message);
 
                 var measurement = OtelMeasurement.FromRule(rule, this.payloadParser, this.embeddedExpressionParser, context);
-                measurement.Attributes = expandedAttributes;
 
                 Dictionary<string, object?> valueData = new();
 
@@ -615,6 +621,23 @@ namespace mqtt2otel
                         break;
                 }
 
+                Dictionary<string, DateTime?> timestamps = new();
+                int timestampCount = 0;
+                foreach (var item in valueData)
+                {
+                    if (item.Value == null) continue;
+                    var pathAndName = XmlFlattener.SplitPathAndName(item.Key, rule.ParseAs.Separator);
+
+                    if (DateTimeHelper.IsTimestampName(pathAndName.Name))
+                    {
+                        if (DateTimeHelper.TryParseToUtc(item.Value.ToString() ?? string.Empty, out var tmp))
+                        {
+                            timestamps[pathAndName.Path] = tmp;
+                            timestampCount++;
+                        }
+                    }
+                }
+
                 foreach (var item in valueData)
                 {
                     lock (rule.BlockItemGate)
@@ -627,6 +650,42 @@ namespace mqtt2otel
                         var newMeasurement = measurement.Clone();
                         newMeasurement.SignalName = item.Key;
                         newMeasurement.Value = item.Value;
+
+                        DateTime? timestamp = null;
+
+                        if (timestamps.TryGetValue(string.Empty, out var dt)) timestamp = dt;
+
+                        if (timestampCount > 0)
+                        {
+                            var pathSplit = newMeasurement.SignalName.Split(rule.ParseAs.Separator);
+
+                            string currentPath = string.Empty;
+                            foreach (var path in pathSplit)
+                            {
+                                currentPath += path;
+                                if (timestamps.TryGetValue(currentPath, out var tmp))
+                                {
+                                    timestamp = tmp;
+                                }
+                            }
+
+                            if (timestamp != null) measurement.Timestamp = timestamp;
+                        }
+
+                        if (measurement.Timestamp != null)
+                        {
+                            var attributeQuery = expandedAttributes.Where(attr => attr.Key == InternalAttributes.TimestampId);
+
+                            if (attributeQuery.Any())
+                            {
+                                attributeQuery.First().Value = measurement.Timestamp;
+                            }
+                            else
+                            {
+                                expandedAttributes.Append(new OtelAttribute(InternalAttributes.TimestampId, measurement.Timestamp));
+                            }
+                        }
+                        newMeasurement.Attributes = expandedAttributes;
                         CallUpdateSignalStoreValueWithType(subscription, rule, newMeasurement, context);
                     }
                     catch (Exception ex)
@@ -774,31 +833,6 @@ namespace mqtt2otel
                         new object[] { measurement, context });
                 }
             }
-        }
-
-        /// <summary>
-        /// A list of identifiers used to identify a timestamp inside a message.
-        /// </summary>
-        private List<string> timestampIdentifiers = new List<string>() { "timestamp", "ts", "time" };
-
-        /// <summary>
-        /// Get the timestamp from a message or utc now if no timestamp was found.
-        /// </summary>
-        /// <param name="message">The message.</param>
-        /// <returns>The timestamp from the message or utc now.</returns>
-        private DateTime GetTimestampFromMessageOrUtcNow(MqttMessage message)
-        {
-            DateTime result = DateTime.UtcNow;
-
-            foreach (var prop in message.UserProperties)
-            {
-                if (this.timestampIdentifiers.Any(s => s.Contains(prop.Name.ToLower())))
-                {
-                    DateTimeHelper.TryParseToUtc(prop.Value, out result);
-                }
-            }
-
-            return result;
         }
     }
 }

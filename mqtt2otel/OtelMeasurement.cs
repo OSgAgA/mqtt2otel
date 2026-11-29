@@ -25,9 +25,9 @@ namespace mqtt2otel
         /// <returns>The created measurement.</returns>
         public static OtelMeasurement FromRule(OtelMetricRule rule, IPayloadParser parser, IEmbeddedExpressionParser embeddedExpressionParser, ParsingContext context)
         {
-            return new OtelMeasurement()
+            var result = new OtelMeasurement()
             {
-                Instrument = rule.Instrument, 
+                Instrument = rule.Instrument,
                 SignalDataType = rule.SignalDataType,
                 Unit = embeddedExpressionParser.Expand(rule.Unit, context),
                 OtelConnection = rule.OtelConnection!,
@@ -38,7 +38,25 @@ namespace mqtt2otel
                 NameFormatter = rule.NameFormatter,
                 OtelScope = rule.OtelScope,
             };
+
+            if (!string.IsNullOrWhiteSpace(rule.Timestamp))
+            {
+                var timestampAsString = parser.Parse<string>(rule.Timestamp, context);
+
+                if (DateTimeHelper.TryParseToUtc(timestampAsString, out var timestamp))
+                {
+                    result.Timestamp = timestamp;
+                }
+            }
+
+            return result;
         }
+
+        /// <summary>
+        /// Gets or sets the timestamp associated with the measurement. Set to null to fallback to the 
+        /// message timestamp.
+        /// </summary>
+        public DateTime? Timestamp { get; set; } = null;
 
         /// <summary>
         /// Clones the object.

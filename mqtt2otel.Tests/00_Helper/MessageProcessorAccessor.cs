@@ -34,12 +34,14 @@ namespace mqtt2otel.Tests.Helper
         public static MessageProcessor CreateNew(IPayloadParser payloadParser, IEmbeddedExpressionParser embeddedExpressionParser, IDataStores dataStores, ITraceStore? traceStore = null, IDynamicSubscriptionStore? dynamicSubscriptionStore = null,
                                                  ProcessorMeter? meter = null, UsageTelemetryMeter? usageTelemetryMeter = null, ILogger<MessageProcessor>? internalLogger = null, IPayloadTransformation? payloadTransformation = null)
         {
+            IDateTimeProvider dateTimeProvider = new FakeDateTimeProvider();
+            var localStore = new LocalStore(new FakeTraceIdProvider(null), dateTimeProvider);
             if (meter == null) meter = new ProcessorMeter();
             if (usageTelemetryMeter == null) usageTelemetryMeter = new UsageTelemetryMeter();
             if (internalLogger == null) internalLogger = new Mock<ILogger<MessageProcessor>>().Object;
             if (payloadTransformation == null) payloadTransformation = new PayloadTransformation();
-            if (traceStore == null) traceStore = new LocalStore(new FakeTraceIdProvider(null));
-            if (dynamicSubscriptionStore == null) dynamicSubscriptionStore = new LocalStore(new FakeTraceIdProvider(null));
+            if (traceStore == null) traceStore = localStore;
+            if (dynamicSubscriptionStore == null) dynamicSubscriptionStore = localStore;
 
             return new MessageProcessor(internalLogger, payloadParser, payloadTransformation, dataStores, meter, usageTelemetryMeter, embeddedExpressionParser, traceStore, dynamicSubscriptionStore);
         }

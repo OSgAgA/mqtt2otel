@@ -1,4 +1,5 @@
 ﻿using mqtt2otel.Parser;
+using mqtt2otel.Provider;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -22,7 +23,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var parser = new PayloadParser();
 
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
             var expr = $"{function}('{input}')";
             var result = parser.ParseExpression<string>(expr, context);
 
@@ -59,7 +60,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var parser = new PayloadParser();
 
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
 
             string expr = string.Empty;
             if ((input is string))
@@ -85,7 +86,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var parser = new PayloadParser();
 
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
             var expr = $"{function}('{input}')";
             var result = parser.ParseExpression<string>(expr, context);
 
@@ -110,7 +111,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var parser = new PayloadParser();
 
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
             var expr = $"{function}('{input}', '{parameter}')";
             var result = parser.ParseExpression(expr, context);
 
@@ -124,7 +125,7 @@ namespace mqtt2otel.Tests._10_UnitTests
         {
             var parser = new PayloadParser();
 
-            var context = new ParsingContext(new List<Variable>(), new MqttMessage());
+            var context = new ParsingContext(new List<Variable>(), new MqttMessage(new FakeDateTimeProvider().GetUtcNow()));
             var expr = $"Replace('{input}', '{replace}', '{replaceWith}')";
             var result = parser.ParseExpression(expr, context);
 

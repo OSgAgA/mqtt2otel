@@ -72,15 +72,16 @@ namespace mqtt2otel.ManifestExplorer.Controllers
             IDataStores dataStores = new DataStores(signalStore, loggerStore);
             ProcessorMeter meter = new ProcessorMeter();
             UsageTelemetryMeter usageMeter = new UsageTelemetryMeter();
+            IDateTimeProvider dateTimeProvider = new DefaultDateTimeProvider();
 
             LocalStore traceStore;
             if (request.UseFakeProviders == true || (request.UseFakeProviders == null && this.isTestEnvironment))
             {
-                traceStore = new LocalStore(new FakeTraceIdProvider(request.State.TraceIdProviderState));
+                traceStore = new LocalStore(new FakeTraceIdProvider(request.State.TraceIdProviderState), dateTimeProvider);
             }
             else
             {
-                traceStore = new LocalStore(new DefaultTraceIdProvider());
+                traceStore = new LocalStore(new DefaultTraceIdProvider(), dateTimeProvider);
             }
             traceStore.Initialize(request.State);
 
@@ -135,7 +136,7 @@ namespace mqtt2otel.ManifestExplorer.Controllers
 
             var messageProcessor = new MessageProcessor(CreateLoggerMock<MessageProcessor>(processorErrors).Object, payloadParser, new PayloadTransformation(), dataStores, meter,
                                                         new UsageTelemetryMeter(), embeddedExpressionParser, traceStore, traceStore);
-            var mqtt = new MqttCoordinator(mqttLogger, new MqttMeter(), messageProcessor, traceStore, isSimulator: true);
+            var mqtt = new MqttCoordinator(mqttLogger, new MqttMeter(), messageProcessor, traceStore, dateTimeProvider, isSimulator: true);
             await mqtt.ConnectAndSubscribe(manifest);
 
             ILogger<OtelCoordinator> otelLogger = this.CreateLoggerMock<OtelCoordinator>(processorErrors).Object;
@@ -145,11 +146,12 @@ namespace mqtt2otel.ManifestExplorer.Controllers
 
             try
             {
-                using (var otel = new OtelCoordinator(otelLogger, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(otelCollectorLogger.Object, isActive: false)))
+                using (var otel = new OtelCoordinator(otelLogger, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(otelCollectorLogger.Object, isActive: false), dateTimeProvider))
                 {
                     otel.Connect(manifest);
 
-                    var message = new MqttMessage(subscriptionId: 0, topic: request.MqttData.Topic, payload: request.MqttData.Payload, userProperties: request.MqttData.UserProperties, request.MqttData.ResponseTopic, request.MqttData.CorrelationData);
+                    var message = new MqttMessage(dateTimeProvider.GetUtcNow(), subscriptionId: 0, topic: request.MqttData.Topic, payload: request.MqttData.Payload, userProperties: request.MqttData.UserProperties, 
+                                                  request.MqttData.ResponseTopic, request.MqttData.CorrelationData);
                     bool success = await mqtt.SimulateOnMqttMessageReceived(message);
                     var completedSpans = traceStore.GetCompletedOrTimeOutSpans();
                     otel.CreateSpans(completedSpans);

@@ -36,9 +36,14 @@ namespace mqtt2otel.Parser
             this.Message = message;
         }
 
-        public static ParsingContext CreateEmpty()
+        /// <summary>
+        /// Creates an empty parsing context. For testing only.
+        /// </summary>
+        /// <param name="utcNow">The current date and time.</param>
+        /// <returns>The created parsing context.</returns>
+        public static ParsingContext CreateEmpty(DateTime utcNow)
         {
-            return new ParsingContext(new List<Variable>(), new MqttMessage());
+            return new ParsingContext(new List<Variable>(), new MqttMessage(utcNow));
         }
 
         /// <summary>

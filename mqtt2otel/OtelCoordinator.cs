@@ -86,6 +86,11 @@ namespace mqtt2otel
         private OtelCollector collector;
 
         /// <summary>
+        /// The provider for getting date and time values.
+        /// </summary>
+        private IDateTimeProvider dateTimeProvider;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="OtelCoordinator"/> class.
         /// </summary>
         /// <param name="internalLogger">The logger used for internal logging.</param>
@@ -95,7 +100,7 @@ namespace mqtt2otel
         /// <param name="embeddedExpressionParser">The parser used for parsing expressions embedded in a subscription.</param>
         /// <param name="collector">The open telemetry collector helper.</param>
         public OtelCoordinator(ILogger<OtelCoordinator> internalLogger, IOtelExporterBuilder exporterBuilder, IDataStores dataStores, OtelInternalMeter meter, IEmbeddedExpressionParser embeddedExpressionParser,
-            ApplicationSettings settings, OtelCollector collector)
+            ApplicationSettings settings, OtelCollector collector, IDateTimeProvider dateTimeProvider)
         {
             this.otelMeter = meter;
             this.internalLogger = internalLogger;
@@ -105,6 +110,7 @@ namespace mqtt2otel
             this.embeddedExpressionParser = embeddedExpressionParser;
             this.settings = settings;
             this.collector = collector;
+            this.dateTimeProvider = dateTimeProvider;
         }
 
         /// <summary>
@@ -165,7 +171,7 @@ namespace mqtt2otel
 
                     if (this.activitySources.TryGetValue(span.OtelConnection, out var source))
                     {
-                        if (span.IsRetentionExceeded)
+                        if (span.IsRetentionExceeded(this.dateTimeProvider.GetUtcNow()))
                         {
                             switch (span.RetentionStrategy)
                             {
@@ -247,7 +253,7 @@ namespace mqtt2otel
 
                         foreach (var evt in span.Events)
                         {
-                            activity.AddEvent(new ActivityEvent(evt.Name, evt.TimestampAsDateTime, evt.Attributes.ToActivityTagsCollection()));
+                            activity.AddEvent(new ActivityEvent(evt.Name, evt.TimestampAsDateTime ?? DateTime.UtcNow, evt.Attributes.ToActivityTagsCollection()));
                         }
 
                         activity.SetEndTime(span.CompletedAsDateTime.Value);

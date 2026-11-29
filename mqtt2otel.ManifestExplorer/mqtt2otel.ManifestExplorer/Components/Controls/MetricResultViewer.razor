@@ -1,4 +1,5 @@
 ﻿@using mqtt2otel.Metadata
+@using mqtt2otel.Shared.Helper
 
 <div data-testid="metric-result-container">
     @if (this.Metrics != null)
@@ -45,7 +46,7 @@
                                     <td data-testid="metric-point-start">@metricPoint.StartTime.ToString("yyyy-MM-ddTHH:mm:ssZ")</td>
                                     <td data-testid="metric-point-end">@metricPoint.EndTime.ToString("yyyy-MM-ddTHH:mm:ssZ")</td>
                                     <td>
-                                        @foreach (var tag in metricPoint.Tags)
+                                        @foreach (var tag in metricPoint.Tags.Where(tag => !tag.Key.StartsWith(InternalAttributes.InternalAttributePrefix)))
                                         {
                                             <OtelAttribute Value="@tag" />
                                         }

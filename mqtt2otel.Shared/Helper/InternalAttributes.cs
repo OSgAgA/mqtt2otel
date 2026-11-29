@@ -31,9 +31,14 @@ namespace mqtt2otel.Shared.Helper
         public const string SpanId = InternalAttributePrefix + "span_id";
 
         /// <summary>
-        /// The timespan identifier.
+        /// The timestamp identifier.
         /// </summary>
-        public const string TimespanId = InternalAttributePrefix + "timespan";
+        public const string TimestampId = InternalAttributePrefix + "timestamp";
+
+        /// <summary>
+        /// The timestamp identifier for log entries.
+        /// </summary>
+        public const string LogTimestampKey = "otel_timestamp"; 
 
         /// <summary>
         /// Gets an internal attribute from a list of key value pairs.

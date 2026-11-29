@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using mqtt2otel.Helper;
+using mqtt2otel.Interfaces;
 using mqtt2otel.InternalMetrics;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
@@ -53,7 +54,8 @@ namespace mqtt2otel.Tests._20_IntegrationTests
 
             var payloadParser = new PayloadParser();
             var messageProcessor = MessageProcessorAccessor.CreateNew(new PayloadParser(), new EmbeddedExpressionParser(new PayloadParser()), GenericHelper.GetDataStores(payloadParser, new EmbeddedExpressionParser(payloadParser)));
-            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore( new FakeTraceIdProvider(null)));
+            IDateTimeProvider dateTimeProvider = new FakeDateTimeProvider();
+            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore( new FakeTraceIdProvider(null), dateTimeProvider), dateTimeProvider);
             var tcs = new TaskCompletionSource<MqttMessageReceivedEventArgs>();
             mqttCoordinator.OnMessageReceived += (sender, args) => tcs.SetResult(args);
 
@@ -114,7 +116,8 @@ namespace mqtt2otel.Tests._20_IntegrationTests
 
             var payloadParser = new PayloadParser();
             var messageProcessor = MessageProcessorAccessor.CreateNew(new PayloadParser(), new EmbeddedExpressionParser(new PayloadParser()), GenericHelper.GetDataStores(payloadParser, new EmbeddedExpressionParser(payloadParser)));
-            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null)));
+            IDateTimeProvider dateTimeProvider = new FakeDateTimeProvider();
+            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null), dateTimeProvider), dateTimeProvider);
             var tcs = new TaskCompletionSource<MqttMessageReceivedEventArgs>();
             mqttCoordinator.OnMessageReceived += (sender, args) => tcs.SetResult(args);
 
@@ -178,7 +181,8 @@ namespace mqtt2otel.Tests._20_IntegrationTests
 
             var payloadParser = new PayloadParser();
             var messageProcessor = MessageProcessorAccessor.CreateNew(new PayloadParser(), new EmbeddedExpressionParser(new PayloadParser()), GenericHelper.GetDataStores(payloadParser, new EmbeddedExpressionParser(payloadParser)));
-            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null)));
+            IDateTimeProvider dateTimeProvider = new FakeDateTimeProvider();
+            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null), dateTimeProvider), dateTimeProvider);
             var tcs = new TaskCompletionSource<MqttMessageReceivedEventArgs>();
 
             mqttCoordinator.OnMessageReceived += (sender, args) => tcs.SetResult(args);
@@ -242,7 +246,8 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             var loggerMockMqtt = new Mock<ILogger<MqttCoordinator>>();
             var payloadParser = new PayloadParser();
             var messageProcessor = MessageProcessorAccessor.CreateNew(new PayloadParser(), new EmbeddedExpressionParser(new PayloadParser()), GenericHelper.GetDataStores(payloadParser, new EmbeddedExpressionParser(payloadParser)));
-            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null)));
+            IDateTimeProvider dateTimeProvider = new FakeDateTimeProvider();
+            var mqttCoordinator = new MqttCoordinator(loggerMockMqtt.Object, new MqttMeter(), messageProcessor, new LocalStore(new FakeTraceIdProvider(null), dateTimeProvider), dateTimeProvider);
             var tcs = new TaskCompletionSource<List<MqttMessageReceivedEventArgs>>();
             List<MqttMessageReceivedEventArgs> results = new();
 

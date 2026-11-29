@@ -11,7 +11,8 @@ namespace mqtt2otel.Stores
     /// <summary>
     /// Represents the open telemetry span context.
     /// </summary>
-    public class OtelSpanContext
+    /// <param name="created">the creation date and time.</param>
+    public class OtelSpanContext(DateTime created)
     {
         /// <summary>
         /// Gets or sets the internal id of the span.
@@ -43,12 +44,15 @@ namespace mqtt2otel.Stores
         /// <summary>
         /// Gets the date and time, when this context was created.
         /// </summary>
-        public DateTime Created { get; } = DateTime.UtcNow;
+        public DateTime Created { get; } = created;
 
         /// <summary>
         /// Gets a vaule indicating, whether the retention period is expired.
         /// </summary>
-        public bool IsExpired { get { return DateTime.UtcNow > this.Created.AddSeconds(this.RetentionInSeconds); } }
+        public bool IsExpired(DateTime utcNow)
+        {
+            return utcNow > this.Created.AddSeconds(this.RetentionInSeconds);
+        }
 
         /// <summary>
         /// Converts this object to an <see cref="ActivityContext"/>.
