@@ -50,7 +50,7 @@ namespace mqtt2otel.Stores
         /// <param name="callback">The callback to be called.</param>
         public void RegisterCallback(OtelMeasurement measurement, Action callback)
         {
-            var key = new SignalKey(measurement.OtelConnection, measurement.SignalName);
+            var key = new SignalKey(measurement.OtelConnection, measurement.Name);
             this.Callbacks[key] = callback;
         }
 
@@ -64,7 +64,7 @@ namespace mqtt2otel.Stores
         /// <param name="payload">The payload that should be stored in the signal store.</param>
         public void StoreValue<TPayload>(OtelMeasurement measurement, OtelMetric<TPayload> payload)
         {
-            var key = new SignalKey(measurement.OtelConnection, measurement.SignalName);
+            var key = new SignalKey(measurement.OtelConnection, measurement.Name);
             this.ValueStore[key] = payload;
 
             if (this.Callbacks.TryGetValue(key, out var callback)) callback();
@@ -79,7 +79,7 @@ namespace mqtt2otel.Stores
         /// <exception cref="Mqtt2OtelException">Thrown if the value cannot be cast to the given type.</exception>
         public OtelMetric<TPayload> GetValue<TPayload>(OtelMeasurement measurement)
         {
-            var key = new SignalKey(measurement.OtelConnection, measurement.SignalName);
+            var key = new SignalKey(measurement.OtelConnection, measurement.Name);
 
             if (this.ValueStore[key] is not OtelMetric<TPayload>)
                 throw new Mqtt2OtelException($"Cannot get value from {nameof(SignalStore)}. Key ({key}) returned an object of type {this.ValueStore[key].GetType().FullName}, but type {typeof(OtelMetric<TPayload>).FullName} was expected.");
@@ -94,7 +94,7 @@ namespace mqtt2otel.Stores
         /// <returns>A value indicating whether the key exists inside the signal store.</returns>
         public bool ContainsKey(OtelMeasurement measurement)
         {
-            var key = new SignalKey(measurement.OtelConnection, measurement.SignalName);
+            var key = new SignalKey(measurement.OtelConnection, measurement.Name);
 
             return this.ValueStore.ContainsKey(key);
         }
@@ -111,7 +111,7 @@ namespace mqtt2otel.Stores
         {
             if (measurement.Value == null) return;
 
-            var key = new SignalKey(measurement.OtelConnection, measurement.SignalName);
+            var key = new SignalKey(measurement.OtelConnection, measurement.Name);
 
             if (this.SignalCreator != null && !this.ContainsKey(measurement)) this.SignalCreator(measurement, context);
             var metric = this.GetValue<TPayload>(measurement);

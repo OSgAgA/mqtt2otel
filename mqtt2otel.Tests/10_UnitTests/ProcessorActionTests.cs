@@ -65,7 +65,7 @@ namespace mqtt2otel.Tests._10_UnitTests
             // It must create the metric, otherwise the first stored signal would abort processing of the remaining ones.
             signalStore.SignalCreator = (measurement, context) =>
             {
-                storedSignals.Add(measurement.SignalName);
+                storedSignals.Add(measurement.Name);
 
                 switch (measurement.Value)
                 {

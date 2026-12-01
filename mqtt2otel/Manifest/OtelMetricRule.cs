@@ -37,11 +37,6 @@ namespace mqtt2otel.Manifest
         public string Unit { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets all attributes that will be applied to the metric.
-        /// </summary>
-        public List<OtelAttribute> Attributes { get; set; } = new();
-
-        /// <summary>
         /// Gets or sets a <see cref="TopicAttributeParser"/> pattern for parsing a topic into attributes.
         /// 
         /// Set to null if no topic parsing should be applied.
@@ -68,7 +63,7 @@ namespace mqtt2otel.Manifest
         /// Gets or sets a list of rules that should be applied to the data after the payload parser is run, but before the value converter,
         /// or type formatter are applied.
         /// </summary>
-        public List<ConditionalAction<ThenAction>> Actions { get; set; } = new();
+        public List<ConditionalAction<MetricThenAction>> Actions { get; set; } = new();
 
         /// <summary>
         /// Gets or sets the value of the metric as a parse expression (<see cref="IPayloadParser"/>).

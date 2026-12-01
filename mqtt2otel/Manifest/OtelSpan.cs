@@ -35,11 +35,6 @@ namespace mqtt2otel.Manifest
         public ActivityContext? ParentContext { get; internal set; } = null;
 
         /// <summary>
-        /// Gets or sets the attributes associated with this span.
-        /// </summary>
-        public List<OtelAttribute> Attributes { get; set; } = new List<OtelAttribute>();
-
-        /// <summary>
         /// Gets or sets a <see cref="TopicAttributeParser"/> pattern for parsing a topic into attributes.
         /// 
         /// Set to null if no topic parsing should be applied.

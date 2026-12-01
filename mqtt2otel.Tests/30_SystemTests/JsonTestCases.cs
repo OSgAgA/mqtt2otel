@@ -382,8 +382,6 @@ namespace mqtt2otel.Tests._30_SystemTests
             {
                 await JsonTestsFixture.mqttHelper!.SendMessage(mqttData);
 
-                await Task.Delay(10); // Needed to ensure, that all logs have been written to the debug output. :-(
-
                 var completedTask = await Task.WhenAny(
                                    tcs.Task,
                                    Task.Delay(1000, TestContext.Current.CancellationToken));

@@ -11,7 +11,7 @@ namespace mqtt2otel.Manifest
     /// <summary>
     /// Represents the actions that should be exeucted inside a <see cref="ConditionalAction"/> inside a trace rule, when the condition is true.
     /// </summary>
-    public class TraceThenAction : NamedIdObject
+    public class TraceThenAction : ThenAction<OtelTraceRule>
     {
         /// <summary>
         /// Gets or sets a <see cref="TopicAttributeParser"/> pattern for parsing a topic into attributes.
@@ -51,16 +51,16 @@ namespace mqtt2otel.Manifest
         /// </summary>
         public bool ClearEvents { get; set; } = false;
 
-
         /// <summary>
         /// Applies the action on a given rule.
         /// </summary>
         /// <param name="rule">The otel trace rule, to which the actions should be applied.</param>
         /// <param name="embeddedParser">The embedded expression parser.</param>   
-        /// <param name="parser">The expression parser.</param>   
         /// <param name="context">The current parsing context.</param>
-        public void Apply(OtelTraceRule rule, IEmbeddedExpressionParser embeddedParser, IPayloadParser parser, ParsingContext context)
+        public override void Apply(OtelTraceRule rule, IEmbeddedExpressionParser embeddedParser, ParsingContext context)
         {
+            this.ApplyBaseLogic(rule, embeddedParser, context);
+
             if (this.ClearCreatedSpans) rule.CreateSpans.Clear();
             if (this.ClearEndedSpans) rule.EndSpans.Clear();
             if (this.ClearEvents) rule.CreateEvents.Clear();
@@ -73,6 +73,7 @@ namespace mqtt2otel.Manifest
                 if (clone.RetentionExceededEvent == null) clone.RetentionExceededEvent = rule.RetentionExceededEvent;
                 if (clone.RetentionInSeconds == null) clone.RetentionInSeconds = rule.RetentionInSeconds;
                 if (clone.RetentionStrategy == null) clone.RetentionStrategy = rule.RetentionStrategy;
+                if (clone.TopicAttributes == null) clone.TopicAttributes = rule.TopicAttributes;
                 rule.CreateSpans.Add(clone);
             }
 
@@ -84,6 +85,7 @@ namespace mqtt2otel.Manifest
                 if (clone.RetentionExceededEvent == null) clone.RetentionExceededEvent = rule.RetentionExceededEvent;
                 if (clone.RetentionInSeconds == null) clone.RetentionInSeconds = rule.RetentionInSeconds;
                 if (clone.RetentionStrategy == null) clone.RetentionStrategy = rule.RetentionStrategy;
+                if (clone.TopicAttributes == null) clone.TopicAttributes = rule.TopicAttributes;
                 rule.EndSpans.Add(clone);
             }
 
@@ -91,6 +93,7 @@ namespace mqtt2otel.Manifest
             {
                 var clone = evt.Clone();
                 if (clone.OtelConnection == null) clone.OtelConnection = rule.OtelConnection;
+                if (clone.TopicAttributes == null) clone.TopicAttributes = rule.TopicAttributes;
                 rule.CreateEvents.Add(clone);
             }
         }

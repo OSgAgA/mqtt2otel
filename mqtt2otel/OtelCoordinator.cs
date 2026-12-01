@@ -383,7 +383,7 @@ namespace mqtt2otel
         /// <exception cref="Exception">Thrown if instrument does not exist.</exception>
         private void CreateInstrument(OtelMeasurement measurement, ParsingContext parsingContext)
         {
-            if (measurement.SignalName == null) throw new ArgumentNullException(nameof(measurement.SignalName));
+            if (measurement.Name == null) throw new ArgumentNullException(nameof(measurement.Name));
 
             if (this.otelMeterFactory == null)
             {
@@ -418,7 +418,7 @@ namespace mqtt2otel
                     instrumentCreationMethodName = nameof(CreateHistogram);
                     break;
                 default:
-                    throw new Exception($"Unsupported otel metric type: '{measurement.Instrument.ToString()}' for metric {measurement.SignalName}.");
+                    throw new Exception($"Unsupported otel metric type: '{measurement.Instrument.ToString()}' for metric {measurement.Name}.");
             }
 
             TypeHelper.CallMethodWithGenericType(this, measurement.SignalDataType, instrumentCreationMethodName, new object[] { measurement, parsingContext, meter });
@@ -497,7 +497,7 @@ namespace mqtt2otel
             this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
 
             meter.CreateObservableGauge<T>(
-                measurement.SignalName,
+                measurement.Name,
                 () => this.CreateMeasurement<T>(measurement),
                 metric.Unit,
                 metric.Description);
@@ -520,7 +520,7 @@ namespace mqtt2otel
 
             this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
 
-            var gauge = meter.CreateGauge<T>(measurement.SignalName, metric.Unit, metric.Description);
+            var gauge = meter.CreateGauge<T>(measurement.Name, metric.Unit, metric.Description);
             this.dataStores.SignalStore.RegisterCallback(measurement, () => this.RecordAttributedValue<T>(measurement, (value, attributes) => gauge.Record(value, attributes)));
         }
 
@@ -541,7 +541,7 @@ namespace mqtt2otel
 
             this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
             meter.CreateObservableCounter<T>(
-                measurement.SignalName,
+                measurement.Name,
                 () => this.CreateMeasurement<T>(measurement),
                 metric.Unit,
                 metric.Description);
@@ -563,7 +563,7 @@ namespace mqtt2otel
                     new List<OtelAttribute>());
 
             this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-            var counter = meter.CreateCounter<T>(measurement.SignalName, metric.Unit, metric.Description);
+            var counter = meter.CreateCounter<T>(measurement.Name, metric.Unit, metric.Description);
             this.dataStores.SignalStore.RegisterCallback(measurement, () => this.RecordAttributedValue<T>(measurement, (value, attributes) => counter.Add(value, attributes)));
         }
 
@@ -584,7 +584,7 @@ namespace mqtt2otel
 
             this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
             meter.CreateObservableUpDownCounter<T>(
-                measurement.SignalName,
+                measurement.Name,
                 () => this.CreateMeasurement<T>(measurement),
                 metric.Unit,
                 metric.Description);
@@ -606,7 +606,7 @@ namespace mqtt2otel
                     new List<OtelAttribute>());
 
             this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-            var counter = meter.CreateUpDownCounter<T>(measurement.SignalName, metric.Unit, metric.Description);
+            var counter = meter.CreateUpDownCounter<T>(measurement.Name, metric.Unit, metric.Description);
             this.dataStores.SignalStore.RegisterCallback(measurement, () => this.RecordAttributedValue<T>(measurement, (value, attributes) => counter.Add(value, attributes)));
         }
 
@@ -634,11 +634,11 @@ namespace mqtt2otel
                 var list = TypeHelper.Parse<T>(measurement.HistogramBucketBoundaries);
                 var readonlyList = list.AsReadOnly<T>();
                 var advice = new InstrumentAdvice<T>() { HistogramBucketBoundaries = readonlyList };
-                histogram = meter.CreateHistogram<T>(measurement.SignalName, metric.Unit, metric.Description, advice: advice);
+                histogram = meter.CreateHistogram<T>(measurement.Name, metric.Unit, metric.Description, advice: advice);
             }
             else
             {
-                histogram = meter.CreateHistogram<T>(measurement.SignalName, metric.Unit, metric.Description);
+                histogram = meter.CreateHistogram<T>(measurement.Name, metric.Unit, metric.Description);
             }
 
             if (histogram != null)

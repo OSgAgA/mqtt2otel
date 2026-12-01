@@ -7,7 +7,7 @@ using System.Text;
 
 namespace mqtt2otel.Manifest
 {
-    public class Rule : NamedIdObject
+    public class Rule : AttributedNamedIdObject
     {
         /// <summary>
         /// The timestamp of the rule. If null it will be either set by the incoming message

@@ -101,6 +101,8 @@ namespace mqtt2otel.Server.Helper
             }
                                 
             await mqttClient.PublishAsync(message.Build());
+
+            await Task.Delay(50); // Needed to ensure, that all logs have been written to the debug output. :-(
         }
     }
 }

@@ -25,15 +25,15 @@ namespace mqtt2otel.Manifest
         public string? TopicAttributes { get; set; } = null;
 
         /// <summary>
-        /// Gets or sets all attributes that should be added to the open telemetry log message.
-        /// </summary>
-        public List<OtelAttribute> Attributes { get; set; } = new();
-
-        /// <summary>
         /// Gets or sets the data type of the payload that will be used to write to the open telemetry logs.
         /// See <see cref="OtelLoggingPayloadType"/> for further details.
         /// </summary>
         public OtelLoggingPayloadType PayloadType { get; set; } = OtelLoggingPayloadType.Text;
+
+        /// <summary>
+        /// Gets or sets a list of rules that should be applied to the data after the payload parser is run.
+        /// </summary>
+        public ImportEnabledList<ConditionalAction<LogThenAction>> Actions { get; set; } = new();
 
         /// <summary>
         /// Gets or sets a transformation expression (<see cref="Interfaces.IPayloadTransformation"/>) that will be applied to the payload.

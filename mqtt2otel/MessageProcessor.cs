@@ -13,9 +13,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Runtime.InteropServices;
 using System.Text;
 using ZLogger;
+using static System.Collections.Specialized.BitVector32;
 
 namespace mqtt2otel
 {
@@ -132,11 +134,11 @@ namespace mqtt2otel
                 }
                 using (this.internalLogger.StartActivity("Process trace processors"))
                 {
-                    errorCount += this.ProcessTracesSubscriptions(message, subscription, processor);
+                    errorCount += this.ProcessTracesSubscriptions(message, subscription, processor, responseSubscription);
                 }
                 using (this.internalLogger.StartActivity("Process response processors"))
                 {
-                    errorCount += ProcessResponseProcessors(message, subscription, processor, responseSubscription);
+                    errorCount += ProcessResponseProcessors(subscription, processor, processor.Otel.Response, responseSubscription);
                 }
             }
             catch
@@ -175,7 +177,7 @@ namespace mqtt2otel
                 {
                     errorCount += this.ProcessMetricsSubscription(message, data.Subscription, data.Processor);
                     errorCount += this.ProcessLogsSubscription(message, data.Subscription, data.Processor);
-                    errorCount += this.ProcessTracesSubscriptions(message, data.Subscription, data.Processor);
+                    errorCount += this.ProcessTracesSubscriptions(message, data.Subscription, data.Processor, null);
                 }
                 else
                 {
@@ -194,28 +196,27 @@ namespace mqtt2otel
         /// <summary>
         /// Process a message by registering response processors.
         /// </summary>
-        /// <param name="message">The mqtt message received.</param>
         /// <param name="subscription">The settings of the subscription that triggered this processor.</param>
         /// <param name="processor">The manifest processor.</param>
         /// <param name="responseSubscription">The response subscription data.</param>
         /// <returns>The number of rules, that run into an error.</returns>
-        private int ProcessResponseProcessors(MqttMessage message, MqttSubscription subscription, Processor processor, DynamicSubscriptionData? responseSubscription)
+        private int ProcessResponseProcessors(MqttSubscription subscription, Processor processor, Otel? response, DynamicSubscriptionData? responseSubscription)
         {
             int errorCount = 0;
 
-            if (responseSubscription != null && message.ResponseTopic != null)
+            if (responseSubscription != null && responseSubscription.Topic != null && response != null)
             {
                 var responseProcessor = processor.CloneWithEmptyRules();
                 responseProcessor.Mqtt = processor.Mqtt;
-                if (processor.Otel.Response != null) responseProcessor.Otel = processor.Otel.Response;
+                if (response != null) responseProcessor.Otel = response;
 
-                this.dynamicSubscriptionStore.UpsertDynamicSubscription(message.ResponseTopic, subscription, responseProcessor);
+                this.dynamicSubscriptionStore.UpsertDynamicSubscription(responseSubscription.Topic, subscription, responseProcessor);
 
                 foreach (var msg in responseSubscription.MessageBuffer)
                 {
                     errorCount += this.ProcessMetricsSubscription(msg, subscription, responseProcessor);
                     errorCount += this.ProcessLogsSubscription(msg, subscription, responseProcessor);
-                    errorCount += this.ProcessTracesSubscriptions(msg, subscription, responseProcessor);
+                    errorCount += this.ProcessTracesSubscriptions(msg, subscription, responseProcessor, null);
                 }
 
                 responseSubscription.MessageBuffer.Clear();
@@ -230,8 +231,9 @@ namespace mqtt2otel
         /// <param name="message">The mqtt message received.</param>
         /// <param name="subscription">The settings of the subscription that triggered this processor.</param>
         /// <param name="processor">The manifest processor.</param>
+        /// <param name="responseSubscription">The response subscription data if available.</param>
         /// <returns>The number of rules, that run into an error.</returns>
-        private int ProcessTracesSubscriptions(MqttMessage message, MqttSubscription subscription, Processor processor)
+        private int ProcessTracesSubscriptions(MqttMessage message, MqttSubscription subscription, Processor processor, DynamicSubscriptionData? responseSubscription)
         {
             int errorCount = 0;
 
@@ -254,6 +256,7 @@ namespace mqtt2otel
                         var parsingContext = new ParsingContext(combinedVariables, message);
 
                         var ruleClone = rule.Clone();
+                        bool ignore = false;
 
                         foreach (var action in ruleClone.Actions)
                         {
@@ -269,9 +272,17 @@ namespace mqtt2otel
 
                             if (success)
                             {
-                                action.Then.Apply(ruleClone, this.embeddedExpressionParser, this.payloadParser, parsingContext);
+                                this.ProcessThenAction<OtelTraceRule>(processor, message, subscription, ruleClone, parsingContext, action.Then);
+
+                                if (action.Then.Ignore)
+                                {
+                                    ignore = true;
+                                    break;
+                                }
                             }
                         }
+
+                        if (ignore) continue; // Ignore trace and continue to next trace.
 
                         foreach (var span in ruleClone.CreateSpans)
                         {
@@ -526,6 +537,34 @@ namespace mqtt2otel
 
                         var context = new ParsingContext(subscription.Variables, message);
 
+                        bool ignore = false;
+
+                        foreach (var action in rule.Actions)
+                        {
+                            var checkResult = true;
+
+                            foreach (var condition in action.When)
+                            {
+                                if (!string.IsNullOrWhiteSpace(condition))
+                                {
+                                    checkResult &= this.payloadParser.Parse<bool>(condition, context);
+                                }
+                            }
+
+                            if (checkResult)
+                            {
+                                this.ProcessThenAction(processor, message, subscription, rule, context, action.Then);
+
+                                if (action.Then.Ignore)
+                                {
+                                    ignore = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (ignore) continue;
+
                         if (rule.SpanId != null)
                         {
                             var spanId = this.embeddedExpressionParser.Expand(rule.SpanId, context)?.ToString() ?? string.Empty;
@@ -609,7 +648,7 @@ namespace mqtt2otel
                 switch (rule.ParseAs.Type)
                 {
                     case ParseAsOptions.Undefined:
-                        valueData[measurement.SignalName] = null;
+                        valueData[measurement.Name] = null;
                         break;
                     case ParseAsOptions.Json:
                         valueData = JsonFlattener.Flatten(message.Payload, rule.ParseAs.Separator, rule.ParseAs.NameOnly);
@@ -648,7 +687,7 @@ namespace mqtt2otel
                     try
                     {
                         var newMeasurement = measurement.Clone();
-                        newMeasurement.SignalName = item.Key;
+                        newMeasurement.Name = item.Key;
                         newMeasurement.Value = item.Value;
 
                         DateTime? timestamp = null;
@@ -657,7 +696,7 @@ namespace mqtt2otel
 
                         if (timestampCount > 0)
                         {
-                            var pathSplit = newMeasurement.SignalName.Split(rule.ParseAs.Separator);
+                            var pathSplit = newMeasurement.Name.Split(rule.ParseAs.Separator);
 
                             string currentPath = string.Empty;
                             foreach (var path in pathSplit)
@@ -685,8 +724,8 @@ namespace mqtt2otel
                                 expandedAttributes.Append(new OtelAttribute(InternalAttributes.TimestampId, measurement.Timestamp));
                             }
                         }
-                        newMeasurement.Attributes = expandedAttributes;
-                        CallUpdateSignalStoreValueWithType(subscription, rule, newMeasurement, context);
+                        newMeasurement.Attributes = expandedAttributes.ToList();
+                        CallUpdateSignalStoreValueWithType(processor, message, subscription, rule, newMeasurement, context);
                     }
                     catch (Exception ex)
                     {
@@ -708,11 +747,13 @@ namespace mqtt2otel
         /// Calls <see cref="UpdateSignalStoreValue{T}(MqttSubscription, OtelMetricRule, string, SignalDataType, ParsingContext, IEnumerable{OtelAttribute})"/> with the correct type.
         /// </summary>
         /// <typeparam name="T">The type of the value inside the store.</typeparam>
+        /// <param name="processor">The processor triggering the update.</param>
+        /// <param name="message">The orginal mqtt message.</param>
         /// <param name="subscription">The subscription that generated the message from which the signal is received.</param>
         /// <param name="rule">The otel metric rule that should be applied.</param>
         /// <param name="measurement">The measuremet to be send to the signal store..</param>
         /// <param name="context">The current parsing context..</param>
-        private void CallUpdateSignalStoreValueWithType(MqttSubscription subscription, OtelMetricRule rule, OtelMeasurement measurement, ParsingContext context)
+        private void CallUpdateSignalStoreValueWithType(Processor processor, MqttMessage message, MqttSubscription subscription, OtelMetricRule rule, OtelMeasurement measurement, ParsingContext context)
         {
             switch (rule.SignalDataType)
             {
@@ -749,7 +790,7 @@ namespace mqtt2otel
                     throw new ExpressionParsingException(new Exception(), $"Signal type {rule.SignalDataType} not supported.");
             }
 
-            this.UpdateSignalStoreValue(subscription, rule, measurement, context);
+            this.UpdateSignalStoreValue(processor, message, subscription, rule, measurement, context);
 
         }
 
@@ -757,17 +798,19 @@ namespace mqtt2otel
         /// Updates a value in the signal store.
         /// </summary>
         /// <typeparam name="T">The type of the value inside the store.</typeparam>
+        /// <param name="processor">The processor triggering the update.</param>
+        /// <param name="message">The orginal mqtt message.</param>
         /// <param name="subscription">The subscription that generated the message from which the signal is received.</param>
         /// <param name="rule">The otel metric rule that should be applied.</param>
         /// <param name="measurement">The measuremet to be send to the signal store..</param>
         /// <param name="context">The current parsing context..</param>
-        private void UpdateSignalStoreValue(MqttSubscription subscription, OtelMetricRule rule, OtelMeasurement measurement, ParsingContext context)
+        private void UpdateSignalStoreValue(Processor processor, MqttMessage message, MqttSubscription subscription, OtelMetricRule rule, OtelMeasurement measurement, ParsingContext context)
         {
             // First: Apply actions.
             foreach (var action in rule.Actions)
             {
                 var actionContext = context.Clone();
-                actionContext.InternalVariables["Name"] = measurement.SignalName;
+                actionContext.InternalVariables["Name"] = measurement.Name;
                 actionContext.InternalVariables["Value"] = measurement.Value;
                 actionContext.InternalVariables["Type"] = measurement.SignalDataType.ToString();
 
@@ -783,16 +826,7 @@ namespace mqtt2otel
 
                 if (checkResult)
                 {
-                    measurement = action.Then.Apply(measurement, this.embeddedExpressionParser, context);
-
-                    if (action.Then.Output != null)
-                    {
-                        using (this.internalLogger.BeginScope(action.Then.Output.Attributes))
-                        {
-                            var message = this.embeddedExpressionParser.Expand(action.Then.Output.Message, context);
-                            this.internalLogger.Log(action.Then.Output.Level, message.SanitizeForLog());
-                        }
-                    }
+                    ProcessThenAction(processor, message, subscription, measurement, context, action.Then);
 
                     if (action.Then.Ignore) return;
                 }
@@ -809,8 +843,8 @@ namespace mqtt2otel
             if (measurement.NameFormatter != null)
             {
                 var nameContext = context.Clone();
-                nameContext.InternalVariables["Name"] = measurement.SignalName;
-                measurement.SignalName = this.payloadParser.Parse<string>(measurement.NameFormatter, nameContext);
+                nameContext.InternalVariables["Name"] = measurement.Name;
+                measurement.Name = this.payloadParser.Parse<string>(measurement.NameFormatter, nameContext);
             }
 
             //Then write the data.
@@ -831,6 +865,35 @@ namespace mqtt2otel
                         measurement.SignalDataType,
                         "UpdateValue",
                         new object[] { measurement, context });
+                }
+            }
+        }
+
+        /// <summary>
+        /// Processes a then action from a <see cref="ConditionalAction{T}"/>.
+        /// </summary>
+        /// <typeparam name="TMeasurement">The underlying type of the action.</typeparam>
+        /// <param name="processor">The current processor.</param>
+        /// <param name="message">The message that triggered the condition.</param>
+        /// <param name="subscription">The subscription that triggered the subscription.</param>
+        /// <param name="measurement">The measurement to which the action should be applied.</param>
+        /// <param name="context">The parsing context.</param>
+        /// <param name="then">The then action that should be applied.</param>
+        private void ProcessThenAction<TMeasurement>(Processor processor, MqttMessage message, MqttSubscription subscription, TMeasurement measurement, ParsingContext context, ThenAction<TMeasurement> then) where TMeasurement : AttributedNamedIdObject
+        {
+            if (message.ResponseTopic != null)
+            {
+                this.ProcessResponseProcessors(subscription, processor, then.Response, this.dynamicSubscriptionStore.GetOrCreateDynamicSubscriptionData(message.ResponseTopic));
+            }
+
+            then.Apply(measurement, this.embeddedExpressionParser, context);
+
+            if (then.Output != null)
+            {
+                using (this.internalLogger.BeginScope(then.Output.Attributes))
+                {
+                    var output = this.embeddedExpressionParser.Expand(then.Output.Message, context);
+                    this.internalLogger.Log(then.Output.Level, output.SanitizeForLog());
                 }
             }
         }

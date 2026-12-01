@@ -11,7 +11,7 @@ namespace mqtt2otel
     /// <summary>
     /// Represents a single measurement for a metric.
     /// </summary>
-    public class OtelMeasurement
+    public class OtelMeasurement : AttributedNamedIdObject
     {
         /// <summary>
         /// Creates a measurement from a rule. All values, that support parsers are parsed using the provided parsers.
@@ -33,7 +33,7 @@ namespace mqtt2otel
                 OtelConnection = rule.OtelConnection!,
                 HistogramBucketBoundaries = rule.HistogramBucketBoundaries,
                 Description = embeddedExpressionParser.Expand(rule.Description, context),
-                SignalName = embeddedExpressionParser.Expand(rule.Name, context),
+                Name = embeddedExpressionParser.Expand(rule.Name, context),
                 ValueConverter = rule.ValueConverter,
                 NameFormatter = rule.NameFormatter,
                 OtelScope = rule.OtelScope,
@@ -78,24 +78,9 @@ namespace mqtt2otel
         public SignalDataType SignalDataType { get; set; } = SignalDataType.Default;
 
         /// <summary>
-        /// Gets or sets the signal name.
-        /// </summary>
-        public string SignalName { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets the description.
-        /// </summary>
-        public string Description { get; set; } = string.Empty;
-
-        /// <summary>
         /// Gets or sets information about the unit of the <see cref="Value"/>.
         /// </summary>
         public string Unit { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets all attributes that will be applied to the metric.
-        /// </summary>
-        public IEnumerable<OtelAttribute> Attributes { get; set; } = new List<OtelAttribute>();
 
         /// <summary>
         /// Gets or sets the value of the metric as a parse expression (<see cref="IPayloadParser"/>).

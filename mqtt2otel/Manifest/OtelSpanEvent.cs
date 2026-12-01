@@ -33,11 +33,6 @@ namespace mqtt2otel.Manifest
         public bool? CreateAttributesFromUserProperties { get; set; } = null;
 
         /// <summary>
-        /// Gets or sets the attributes associated with the event.
-        /// </summary>
-        public List<OtelAttribute> Attributes { get; set; } = new List<OtelAttribute>();
-
-        /// <summary>
         /// Clones the object.
         /// </summary>
         /// <returns>The created clone.</returns>
