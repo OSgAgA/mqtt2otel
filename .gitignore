@@ -369,3 +369,6 @@ FodyWeavers.xsd
 /mqtt2otel.ManifestExplorer/mqtt2otel.ManifestExplorer/appsettings.Development.json
 /mqtt2otel.Server/.internal
 /mqtt2otel.ManifestExplorer/mqtt2otel.ManifestExplorer/appsettings.json
+/mqtt2otel.ManifestExplorer.Tests/test-server-config.yaml
+/mqtt2otel.ManifestExplorer.Tests/appsettings-development.json
+/mqtt2otel.ManifestExplorer.Tests/ApplicationSetting.yaml
