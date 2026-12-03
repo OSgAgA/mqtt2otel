@@ -4,8 +4,10 @@ using mqtt2otel.ManifestExplorer.Meters;
 using mqtt2otel.ManifestExplorer.Services;
 using mqtt2otel.ManifestExplorer.Settings;
 using OpenTelemetry;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 
 namespace mqtt2otel.ManifestExplorer
 {
@@ -56,21 +58,26 @@ namespace mqtt2otel.ManifestExplorer
 
                              metrics.AddOtlpExporter(options =>
                              {
-                                 options.Endpoint = new Uri(otelSettings.Endpoint.Uri);
+                                 options.Endpoint = SignalUri(otelSettings.Endpoint.Uri, otelSettings.OtlpExportProtocol, "v1/metrics");
                                  options.Protocol = otelSettings.OtlpExportProtocol;
                                  options.ExportProcessorType = otelSettings.ExportProcessorType;
                                  options.Headers = otelSettings.Headers;
                              });
+
+                             metrics.SetResourceBuilder(ResourceBuilder.CreateDefault().AddService(otelSettings.ServiceName, otelSettings.ServiceNamespace));
+
                          })
                          .WithLogging(logs =>
                          {
                              logs.AddOtlpExporter(options =>
                              {
-                                 options.Endpoint = new Uri(otelSettings.Endpoint.Uri);
+                                 options.Endpoint = SignalUri(otelSettings.Endpoint.Uri, otelSettings.OtlpExportProtocol, "v1/logs");
                                  options.Protocol = otelSettings.OtlpExportProtocol;
                                  options.ExportProcessorType = otelSettings.ExportProcessorType;
                                  options.Headers = otelSettings.Headers;
                              });
+
+                             logs.SetResourceBuilder(ResourceBuilder.CreateDefault().AddService(otelSettings.ServiceName, otelSettings.ServiceNamespace));
                          });
             }
 
@@ -99,6 +106,13 @@ namespace mqtt2otel.ManifestExplorer
             //.AddAdditionalAssemblies(typeof(Client._Imports).Assembly);
 
             app.Run();
+        }
+
+        static Uri SignalUri(string baseUri, OtlpExportProtocol protocol, string signalPath)
+        {
+            return protocol == OtlpExportProtocol.HttpProtobuf
+                ? new Uri(new Uri(baseUri.TrimEnd('/') + "/"), signalPath)
+                : new Uri(baseUri); // gRPC needs no path
         }
     }
 }

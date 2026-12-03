@@ -72,8 +72,12 @@ namespace mqtt2otel.ManifestExplorer.Tests.Helper
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            string configFilePath = Path.GetFullPath(Path.Combine(".", "appsettings-development.json"));
+            bool configFileExists = File.Exists(configFilePath);
+
             builder.ConfigureAppConfiguration((ctx, config) =>
             {
+                if (configFileExists) config.AddJsonFile(configFilePath);
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["UseTestMode"] = "true",

@@ -1,4 +1,5 @@
-﻿using Microsoft.Playwright;
+﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Playwright;
 using mqtt2otel.Manifest;
 using mqtt2otel.ManifestExplorer.Tests.Helper;
 using mqtt2otel.Metadata;
@@ -58,6 +59,8 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
                 await CheckExampleSetup(testCase.Setup.MqttData[i]);
 
                 await this.Page.GetByTestId("button-apply").ClickAsync();
+
+                await Task.Delay(500); // Ensure, that animation is completed and data is fully updated, before continuing.
 
                 await CheckTestResults(testCase.ExpectedResults[i]);
             }
@@ -216,6 +219,8 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
                     });
                 });
             });
+
+            await spanHeader.ClickAsync(); // Hide span results again.
         }
 
         /// <summary>
@@ -237,6 +242,8 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
                 await Expect(itemContainer.GetByTestId("internal-state-span-context-span-id")).ToHaveTextAsync(ctx.SpanId);
                 await Expect(itemContainer.GetByTestId("internal-state-span-context-trace-id")).ToHaveTextAsync(ctx.TraceId);
             });
+
+            await contextHeader.ClickAsync(); // Hide span context results again.
         }
 
         /// <summary>
