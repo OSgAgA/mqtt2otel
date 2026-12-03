@@ -632,14 +632,20 @@ namespace mqtt2otel
                 combinedAttributes = combinedAttributes.Combine(TopicAttributeParser.Parse(message.Topic, rule.TopicAttributes));
             }
 
-            combinedAttributes.AddInternalAttribute(InternalAttributes.TimestampId, message.Timestamp.ToString("O"));
-
-            IEnumerable<OtelAttribute> expandedAttributes = this.embeddedExpressionParser.Expand(combinedAttributes, new ParsingContext(variables, message));
-
+            var context = new ParsingContext(variables, message);
 
             try
             {
-                var context = new ParsingContext(variables, message);
+                DateTime messageTimestamp = message.Timestamp;
+                if (rule.Timestamp != null)
+                {
+                    var timestampAsString = this.payloadParser.Parse<string>(rule.Timestamp, context);
+                    if (DateTimeHelper.TryParseToUtc(timestampAsString, out var result)) messageTimestamp = result;
+                }
+
+                combinedAttributes.AddInternalAttribute(InternalAttributes.TimestampId, messageTimestamp.ToString("O"));
+
+                IEnumerable<OtelAttribute> expandedAttributes = this.embeddedExpressionParser.Expand(combinedAttributes, new ParsingContext(variables, message));
 
                 var measurement = OtelMeasurement.FromRule(rule, this.payloadParser, this.embeddedExpressionParser, context);
 
