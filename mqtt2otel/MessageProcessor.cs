@@ -643,8 +643,6 @@ namespace mqtt2otel
                     if (DateTimeHelper.TryParseToUtc(timestampAsString, out var result)) messageTimestamp = result;
                 }
 
-                combinedAttributes.AddInternalAttribute(InternalAttributes.TimestampId, messageTimestamp.ToString("O"));
-
                 IEnumerable<OtelAttribute> expandedAttributes = this.embeddedExpressionParser.Expand(combinedAttributes, new ParsingContext(variables, message));
 
                 var measurement = OtelMeasurement.FromRule(rule, this.payloadParser, this.embeddedExpressionParser, context);
@@ -695,6 +693,7 @@ namespace mqtt2otel
                         var newMeasurement = measurement.Clone();
                         newMeasurement.Name = item.Key;
                         newMeasurement.Value = item.Value;
+                        newMeasurement.Timestamp = messageTimestamp;
 
                         DateTime? timestamp = null;
 
@@ -714,22 +713,9 @@ namespace mqtt2otel
                                 }
                             }
 
-                            if (timestamp != null) measurement.Timestamp = timestamp;
+                            if (timestamp != null) newMeasurement.Timestamp = timestamp;
                         }
 
-                        if (measurement.Timestamp != null)
-                        {
-                            var attributeQuery = expandedAttributes.Where(attr => attr.Key == InternalAttributes.TimestampId);
-
-                            if (attributeQuery.Any())
-                            {
-                                attributeQuery.First().Value = measurement.Timestamp;
-                            }
-                            else
-                            {
-                                expandedAttributes.Append(new OtelAttribute(InternalAttributes.TimestampId, measurement.Timestamp));
-                            }
-                        }
                         newMeasurement.Attributes = expandedAttributes.ToList();
                         CallUpdateSignalStoreValueWithType(processor, message, subscription, rule, newMeasurement, context);
                     }

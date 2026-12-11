@@ -3,6 +3,7 @@ using Moq;
 using mqtt2otel.Helper;
 using mqtt2otel.Interfaces;
 using mqtt2otel.InternalMetrics;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
 using mqtt2otel.Server.Helper;
@@ -80,7 +81,8 @@ namespace mqtt2otel.Tests._30_SystemTests
                 var internalLogger = new Mock<ILogger<OtelCoordinator>>();
                 var exportBuilder = new OtelTestExporterBuilder();
 
-                using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false), dateTimeProvider))
+                using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
+                                                                 new OtelCollector(isActive: false), dateTimeProvider, new DebugOtelExporterFactory()))
                 {
                     otelCoordinator.Connect(manifest);
 

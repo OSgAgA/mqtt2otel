@@ -406,7 +406,8 @@ namespace mqtt2otel
 
                 sb.AppendLine($"{indent(2)}metrics/{connection.Slug}:");
                 sb.AppendLine($"{indent(3)}receivers: [{routingReceiverName}/metrics]");
-                sb.AppendLine($"{indent(3)}processors: [{metricTransformProcessorName}, {resourceStripInternalProcessorName}]");
+                sb.AppendLine($"{indent(3)}processors: [{resourceStripInternalProcessorName}]");
+                //sb.AppendLine($"{indent(3)}processors: [{metricTransformProcessorName}, {resourceStripInternalProcessorName}]");
                 sb.AppendLine($"{indent(3)}exporters: [{GetExporterName(connection)}]");
             }
         }

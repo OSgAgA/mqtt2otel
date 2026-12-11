@@ -30,4 +30,17 @@
     <ProjectReference Include="..\mqtt2otel.Shared\mqtt2otel.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.*" />
+    <PackageReference Include="Grpc.Tools" Version="2.*" PrivateAssets="All" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.*" />
+
+    <Protobuf Include="../opentelemetry-proto/opentelemetry/proto/common/v1/*.proto;
+                     ../opentelemetry-proto/opentelemetry/proto/resource/v1/*.proto;
+                     ../opentelemetry-proto/opentelemetry/proto/metrics/v1/*.proto;
+                     ../opentelemetry-proto/opentelemetry/proto/collector/metrics/v1/*.proto"
+              ProtoRoot="../opentelemetry-proto"
+              GrpcServices="Both" />
+  </ItemGroup>
+
 </Project>

@@ -22,7 +22,7 @@ namespace mqtt2otel.Stores
         /// <summary>
         /// These callbacks will be executed when a value with the key of the dictionary is stored.
         /// </summary>
-        private Dictionary<SignalKey, Action> Callbacks = new();
+        private Dictionary<SignalKey, Action<DateTime?>> Callbacks = new();
 
         /// <summary>
         /// The parser used for parsing expressions embedded in a subscription.
@@ -47,8 +47,8 @@ namespace mqtt2otel.Stores
         /// Register a callback function that will be called when a value with the given key is stored or updaten in the signal store.
         /// </summary>
         /// <param name="measurement">The measurement to be stored.</param>
-        /// <param name="callback">The callback to be called.</param>
-        public void RegisterCallback(OtelMeasurement measurement, Action callback)
+        /// <param name="callback">The callback to be called. The measurment timestamp will be provided as a parameter.</param>
+        public void RegisterCallback(OtelMeasurement measurement, Action<DateTime?> callback)
         {
             var key = new SignalKey(measurement.OtelConnection, measurement.Name);
             this.Callbacks[key] = callback;
@@ -67,7 +67,7 @@ namespace mqtt2otel.Stores
             var key = new SignalKey(measurement.OtelConnection, measurement.Name);
             this.ValueStore[key] = payload;
 
-            if (this.Callbacks.TryGetValue(key, out var callback)) callback();
+            if (this.Callbacks.TryGetValue(key, out var callback)) callback(measurement.Timestamp);
         }
 
         /// <summary>
@@ -119,7 +119,7 @@ namespace mqtt2otel.Stores
             metric.Value = (TPayload)measurement.Value;
             metric.Attributes = measurement.Attributes;
 
-            if (this.Callbacks.TryGetValue(key, out var callback)) callback();
+            if (this.Callbacks.TryGetValue(key, out var callback)) callback(measurement.Timestamp);
         }
 
         /// <summary>

@@ -5,6 +5,7 @@ using mqtt2otel.Interfaces;
 using mqtt2otel.InternalMetrics;
 using mqtt2otel.Manifest;
 using mqtt2otel.Metadata;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
 using mqtt2otel.Server.Helper;
@@ -107,8 +108,10 @@ namespace mqtt2otel.Tests._30_SystemTests
                     var exportBuilder = new OtelTestExporterBuilder();
 
                     await mqttCoordinator.ConnectAndSubscribe(manifest);
+                    var exporterFactory = new DebugOtelExporterFactory();
 
-                    using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false), dateTimeProvider))
+                    using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
+                                                                     new OtelCollector(isActive: false), dateTimeProvider, exporterFactory))
                     {
                         otelCoordinator.Connect(manifest);
                         this._output.WriteLine($"{DateTime.UtcNow}: Processing message {currentIndex + 1}/{testCase.Setup.MqttData.Count}.");
@@ -120,7 +123,7 @@ namespace mqtt2otel.Tests._30_SystemTests
                         
                     } // explicit dispose triggers flush.
 
-                    this.AssertMetricsExpectations(testCase.ExpectedResults[currentIndex].Metrics, exportBuilder);
+                    this.AssertMetricsExpectations(testCase.ExpectedResults[currentIndex].Metrics, MetricTestData.FromExporters(exporterFactory.Exporters));
                     this.AssertLogExpectations(testCase.ExpectedResults[currentIndex], exportBuilder);
                     this.AssertTraceExpectations(testCase.ExpectedResults[currentIndex].Spans, exportBuilder);
                     this.AssertInternalStateExpectations(testCase.ExpectedResults[currentIndex].State, traceStore.GetFullState());
@@ -177,13 +180,11 @@ namespace mqtt2otel.Tests._30_SystemTests
         /// </summary>
         /// <param name="metricExpectations">The expectations to test against.</param>
         /// <param name="exportBuilder">The export builder used when the message was processed.</param>
-        private void AssertMetricsExpectations(List<MetricTestData> metricExpectations, OtelTestExporterBuilder exportBuilder)
+        private void AssertMetricsExpectations(List<MetricTestData> metricExpectations, List<MetricTestData> metrics)
         {
             this._output.WriteLine($"{DateTime.UtcNow}: Asserting expected metrics results.");
 
-            AssertEqual(metricExpectations.Count, exportBuilder.GetAllMetrics().Count(), "metrics.count");
-
-            var metrics = exportBuilder.GetAllMetrics().Select(keyValue => keyValue.Value).ToList();
+            AssertEqual(metricExpectations.Count, metrics.Count(), "metrics.count");
 
             int receivedMetricIndex = 0;
 
@@ -197,12 +198,12 @@ namespace mqtt2otel.Tests._30_SystemTests
                 AssertEqual(expectedMetric.Description, metric.Description, "Metric.Description");
 
                 int count = 0;
-                foreach (var metricPoint in metric.GetMetricPoints())
+                foreach (var metricPoint in metric.MetricPoints)
                 {
                     Assert.True(expectedMetric.MetricPoints.Count > count);
                     var expectedPoint = expectedMetric.MetricPoints[count];
                     count++;
-                    AssertEqual(expectedPoint.Value.ToString(), metricPoint.GetValueAsObject(metric.MetricType).ToString(), "MetricPoint.Value");
+                    AssertEqual(expectedPoint.Value.ToString(), metricPoint.Value.ToString(), "MetricPoint.Value");
 
                     var expectedTags = expectedPoint.Tags.Where(tag => !tag.Key.StartsWith(InternalAttributes.InternalAttributePrefix)).ToList().ToDictionary();
 

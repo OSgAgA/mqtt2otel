@@ -7,6 +7,7 @@ using mqtt2otel.Manifest;
 using mqtt2otel.ManifestExplorer.DTOs;
 using mqtt2otel.ManifestExplorer.Settings;
 using mqtt2otel.Metadata;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
 using mqtt2otel.Shared;
@@ -143,14 +144,16 @@ namespace mqtt2otel.ManifestExplorer.Controllers
             var exportBuilder = new OtelTestExporterBuilder();
 
             processorMutex.WaitOne(TimeSpan.FromSeconds(30));
+            var exporterFactory = new DebugOtelExporterFactory();
 
             try
             {
-                using (var otel = new OtelCoordinator(otelLogger, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(otelCollectorLogger.Object, isActive: false), dateTimeProvider))
+                using (var otel = new OtelCoordinator(otelLogger, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(),
+                                                      new OtelCollector(otelCollectorLogger.Object, isActive: false), dateTimeProvider, exporterFactory))
                 {
                     otel.Connect(manifest);
 
-                    var message = new MqttMessage(dateTimeProvider.GetUtcNow(), subscriptionId: 0, topic: request.MqttData.Topic, payload: request.MqttData.Payload, userProperties: request.MqttData.UserProperties, 
+                    var message = new MqttMessage(dateTimeProvider.GetUtcNow(), subscriptionId: 0, topic: request.MqttData.Topic, payload: request.MqttData.Payload, userProperties: request.MqttData.UserProperties,
                                                   request.MqttData.ResponseTopic, request.MqttData.CorrelationData);
                     bool success = await mqtt.SimulateOnMqttMessageReceived(message);
                     var completedSpans = traceStore.GetCompletedOrTimeOutSpans();
@@ -158,7 +161,7 @@ namespace mqtt2otel.ManifestExplorer.Controllers
                     traceStore.RemoveSpans(completedSpans);
                 }
 
-                return new ApplyPatternToPayloadResult(exportBuilder, processorErrors, state: traceStore.GetFullState());
+                return new ApplyPatternToPayloadResult(exportBuilder, MetricTestData.FromExporters(exporterFactory.Exporters), processorErrors, state: traceStore.GetFullState());
             }
             finally
             {

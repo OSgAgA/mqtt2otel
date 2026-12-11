@@ -9,7 +9,6 @@ namespace mqtt2otel.Shated
     /// </summary>
     public class OtelServerConnectionInfo
     {
-
         /// <summary>
         /// Gets or sets the name of the connection.
         /// </summary>

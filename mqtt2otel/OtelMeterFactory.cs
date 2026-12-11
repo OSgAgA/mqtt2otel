@@ -1,5 +1,6 @@
 ﻿using mqtt2otel.Helper;
 using mqtt2otel.Manifest;
+using mqtt2otel.OtelProvider;
 using Newtonsoft.Json;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
@@ -9,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json.Schema;
 
 namespace mqtt2otel
 {
@@ -18,16 +20,31 @@ namespace mqtt2otel
     public class OtelMeterFactory
     {
         /// <summary>
-        /// An internal list of all already created meters.
-        /// 
-        /// The format is meters[connectionName][meterName].
+        /// Maps a connection name to an open telemetry exporter.
         /// </summary>
-        private Dictionary<string, Dictionary<string, System.Diagnostics.Metrics.Meter>> meters = new();
+        private Dictionary<string, IOtelExporter> connectionToExporterMapping = new();
 
         /// <summary>
-        /// Contains information about how to build new meters.
+        /// An internal list of all already created resources.
+        /// 
+        /// The format is meters[connectionName][resourceName].
         /// </summary>
-        private IEnumerable<OtelScope> meterInfo;
+        private Dictionary<string, Dictionary<string, OtelResourceBuffer>> resources = new();
+
+        /// <summary>
+        /// Contains the available resource scopes.
+        /// </summary>
+        private IEnumerable<OtelScope> scopes;
+
+        /// <summary>
+        /// Contains a mapping from a scope name to its associated scope buffer.
+        /// </summary>
+        private Dictionary<string, OtelScopeBuffer> nameToScopeMapping { get; set; } = new();
+
+        /// <summary>
+        /// Contains a mapping from a connection name to its associated connection.
+        /// </summary>
+        private Dictionary<string, OtelServerConnection> nameToConnectionMapping { get; set; } = new();
 
         /// <summary>
         /// Maps a connection to its default meter.
@@ -50,12 +67,43 @@ namespace mqtt2otel
         private string? minorVersion = null;
 
         /// <summary>
+        /// The factory used for creating new otel exporters.
+        /// </summary>
+        private IOtelExporterFactory exporterFactory;
+
+        /// <summary>
+        /// Registers the provided connections to the factory..
+        /// </summary>
+        /// <param name="connections">The connection to register.</param>
+        public void RegisterOtelConnections(List<OtelServerConnection> connections)
+        {
+            foreach (var connection in connections)
+            {
+                this.connectionToExporterMapping[connection.Name] = this.exporterFactory.Create(connection);
+                this.nameToConnectionMapping[connection.Name] = connection;
+            }
+        }
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="OtelMeterFactory"/> class.
         /// </summary>
-        /// <param name="meterInfo">Information about how to create new meters from the manifest.</param>
-        public OtelMeterFactory(IEnumerable<OtelScope> meterInfo, ApplicationSettings settings)
+        /// <param name="scopes">The available scopes from the manifest.</param>
+        /// <param name="settings">The application settings.</param>
+        /// <param name="exporterFactory">The factory for creating new otel exporters.</param>
+        public OtelMeterFactory(IEnumerable<OtelScope> scopes, ApplicationSettings settings, IOtelExporterFactory exporterFactory)
         {
-            this.meterInfo = meterInfo;
+            this.exporterFactory = exporterFactory;
+
+            this.scopes = scopes;
+            foreach (var scope in scopes)
+            {
+                this.nameToScopeMapping[scope.Name] = new OtelScopeBuffer()
+                {
+                    Name = scope.Name,
+                    Version = scope.Version,
+                    Attributes = scope.Attributes,
+                };
+            }
             this.version = settings.Mqtt2OtelVersion;
 
             var versionSplit = version.Split(".");
@@ -70,86 +118,97 @@ namespace mqtt2otel
         /// <param name="otelConnection">The otel connection.</param>
         /// <param name="otelScope">The otel scope.</param>
         /// <returns>The existing or newly created meter.</returns>
-        public System.Diagnostics.Metrics.Meter GetOrCreateMeter(string? otelConnection, string? otelScope)
+        public OtelResourceBuffer GetOrCreateResource(string? otelConnection, string? otelScope)
         {
             string connectionName = otelConnection ?? "unknown connection";
+
+            if (otelConnection == null || !this.connectionToExporterMapping.ContainsKey(connectionName))
+            {
+                throw new Exception($"Internal error: Cannot create resource. No exporter for connection name: '{otelConnection}' exists.");
+            }
+
+            if (!this.nameToConnectionMapping.ContainsKey(connectionName))
+            {
+                throw new Exception($"Internal error: Cannot find connection for for connection name: '{otelConnection}'.");
+            }
+
+            var connection = this.nameToConnectionMapping[connectionName];
 
             var defaultTags = new List<OtelAttribute>();
             if (this.majorVersion != null) defaultTags.Add(new OtelAttribute("mqtt2otel.version.major", majorVersion));
             if (this.minorVersion != null) defaultTags.Add(new OtelAttribute("mqtt2otel.version.minor", minorVersion));
 
-            if (!meters.ContainsKey(connectionName))
+            if (!resources.ContainsKey(connectionName))
             {
-                this.meters[connectionName] = new Dictionary<string, System.Diagnostics.Metrics.Meter>();
+                this.resources[connectionName] = new Dictionary<string, OtelResourceBuffer>();
             }
 
             if (otelScope == null && !this.connectionToDefaultMapping.ContainsKey(connectionName))
             {
-                var query = this.meterInfo.Where(info => info.OtelConnection == connectionName);
+                var query = this.scopes.Where(info => info.OtelConnection == connectionName);
 
                 if (!query.Any())
                 {
+                    var defaultScope = new OtelScopeBuffer()
+                    {
+                        Name = connectionName,
+                        Version = "1.0"
+                    };
+
                     string defaultMeterName = "mqtt2otel";
-                    this.meters[connectionName][defaultMeterName] = new Meter(name: defaultMeterName, version: this.version, defaultTags.ToKeyValuePairs());
+                    this.resources[connectionName][defaultMeterName] = new OtelResourceBuffer(connectionToExporterMapping[connectionName],defaultMeterName, connection.ServiceNamespace, this.version, defaultTags, defaultScope);
                     this.connectionToDefaultMapping[connectionName] = defaultMeterName;
                 }
                 else
                 {
-                    var info = query.First();
-                    if (info.ApplyDefaultAttributes)
+                    var scope = query.First();
+                    if (scope.ApplyDefaultAttributes)
                     {
-                        info.Attributes.AddRange(defaultTags);
+                        scope.Attributes.AddRange(defaultTags);
                     }
 
-                    this.meters[connectionName][info.Name] = new Meter(name: info.Name, version: info.Version, tags: info.Attributes.ToKeyValuePairs());
-                    this.connectionToDefaultMapping[connectionName] = info.Name;
+                    var scopeBuffer = this.nameToScopeMapping[scope.Name];
+
+                    this.resources[connectionName][scope.Name] = new OtelResourceBuffer(connectionToExporterMapping[connectionName], scope.Name, connection.ServiceNamespace, scope.Version, scope.Attributes, scopeBuffer);
+                    this.connectionToDefaultMapping[connectionName] = scope.Name;
                 }
             }
 
-            string meterName = otelScope ?? this.connectionToDefaultMapping[connectionName];
+            string resourceName = otelScope ?? this.connectionToDefaultMapping[connectionName];
 
-            // If meter cannot be found, create a new meter.
-            if (!this.meters[connectionName].ContainsKey(meterName))
+            // If resource cannot be found, create a new meter.
+            if (!this.resources[connectionName].ContainsKey(resourceName))
             {
-                var query = this.meterInfo.Where(info => info.Name == meterName);
+                var query = this.scopes.Where(info => info.Name == resourceName);
 
                 // Do we have information about the meter?
                 if (query.Any())
                 {
                     // yes, then use it to create the new query.
-                    var info = query.First();
-                    if (info.ApplyDefaultAttributes)
+                    var scope = query.First();
+                    if (scope.ApplyDefaultAttributes)
                     {
-                        info.Attributes.AddRange(defaultTags);
+                        scope.Attributes.AddRange(defaultTags);
                     }
 
-                    this.meters[connectionName][meterName] = new Meter(name: meterName, version: info.Version, tags: info.Attributes.ToKeyValuePairs());
+                    var scopeBuffer = this.nameToScopeMapping[scope.Name];
+
+                    this.resources[connectionName][resourceName] = new OtelResourceBuffer(connectionToExporterMapping[connectionName], resourceName, connection.ServiceNamespace, scope.Version, scope.Attributes, scopeBuffer);
                 }
                 else
                 {
                     // no, so build new query with default values.
-                    this.meters[connectionName][meterName] = new Meter(name: meterName, version: "1.0.0", defaultTags.ToKeyValuePairs());
+                    var defaultScope = new OtelScopeBuffer()
+                    {
+                        Name = connectionName,
+                        Version = "1.0"
+                    };
+
+                    this.resources[connectionName][resourceName] = new OtelResourceBuffer(connectionToExporterMapping[connectionName], resourceName, connection.ServiceNamespace, this.version, defaultTags, defaultScope);
                 }
             }
 
-            return this.meters[connectionName][meterName];
-        }
-
-        /// <summary>
-        /// Gets all meters names for the provided connection.
-        /// </summary>
-        /// <param name="connectionName">The name of the connection.</param>
-        /// <returns>A list of meter names.</returns>
-        public List<string> GetMeterNamesForConnection(string connectionName)
-        {
-            if (this.meters.ContainsKey(connectionName))
-            {
-                return this.meters[connectionName].Select(keyValue => keyValue.Key).ToList();
-            }
-            else
-            {
-                return new List<string>();
-            }
+            return this.resources[connectionName][resourceName];
         }
 
         /// <summary>
@@ -157,15 +216,7 @@ namespace mqtt2otel
         /// </summary>
         public void DisposeMeters()
         {
-            foreach (var keyValue in this.meters)
-            {
-                foreach (var meter in keyValue.Value.Values)
-                {
-                    meter.Dispose();
-                }
-            }
-
-            this.meters = new();
+            this.connectionToExporterMapping.Clear();
         }
     }
 }

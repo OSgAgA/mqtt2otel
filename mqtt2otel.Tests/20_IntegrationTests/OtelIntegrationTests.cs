@@ -2,6 +2,8 @@
 using Moq;
 using mqtt2otel.Helper;
 using mqtt2otel.InternalMetrics;
+using mqtt2otel.Metadata;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
 using mqtt2otel.Tests.Helper;
@@ -60,8 +62,10 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             var dataStores = GenericHelper.GetDataStores(payloadParser, embeddedExpressionParser);
             var exportBuilder = new OtelTestExporterBuilder();
             var dateTimeProvider = new DefaultDateTimeProvider();
+            var exporterFactory = new DebugOtelExporterFactory();
 
-            using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false), dateTimeProvider))
+            using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
+                                                             new OtelCollector(isActive: false), dateTimeProvider, exporterFactory))
             {
                 otelCoordinator.Connect(manifest);
 
@@ -76,7 +80,7 @@ namespace mqtt2otel.Tests._20_IntegrationTests
                 dataStores.SignalStore.UpdateValue<double>(measurement, ParsingContext.CreateEmpty(dateTimeProvider.GetUtcNow()));
             }
 
-            var metrics = exportBuilder.GetAllMetrics().Select( keyValue => keyValue.Value ).ToList();
+            var metrics = MetricTestData.FromExporters(exporterFactory.Exporters);
 
             Assert.Single(metrics);
             var metric = metrics[0];
@@ -86,16 +90,16 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             Assert.Equal("The current power consumption at the time of measurement in Watt.", metric.Description);
 
             int count = 0;
-            foreach (var metricPoint in metric.GetMetricPoints())
+            foreach (var metricPoint in metric.MetricPoints)
             {
                 count++;
-                Assert.Equal(42.0, metricPoint.GetGaugeLastValueDouble());
-                Assert.Equal(1, metricPoint.Tags.Count);
+                Assert.Equal(42.0, metricPoint.Value);
+                Assert.Single(metricPoint.Tags);
                 var enumerator = metricPoint.Tags.GetEnumerator();
                 enumerator.MoveNext();
                 var keyValue = enumerator.Current;
-                Assert.Equal("TestAttribute", keyValue.Key);
-                Assert.Equal("TestValue", keyValue.Value);
+                Assert.Equal("TestAttribute", keyValue.Key.ToString());
+                Assert.Equal("TestValue", keyValue.Value?.ToString());
             }
 
             Assert.Equal(1, count);
@@ -143,7 +147,8 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             var exportBuilder = new OtelTestExporterBuilder();
             var dateTimeProvider = new DefaultDateTimeProvider();
 
-            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false), dateTimeProvider);
+            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
+                                                            new OtelCollector(isActive: false), dateTimeProvider, new DebugOtelExporterFactory());
             otelCoordinator.Connect(manifest);
 
             var logRule = manifest.Processors[0].Otel.Logs[0];
@@ -199,7 +204,8 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             var exportBuilder = new OtelTestExporterBuilder();
             var dateTimeProvider = new DefaultDateTimeProvider();
 
-            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), new OtelCollector(isActive: false), dateTimeProvider);
+            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
+                                                            new OtelCollector(isActive: false), dateTimeProvider, new DebugOtelExporterFactory());
             otelCoordinator.Connect(manifest);
 
             var logRule = manifest.Processors[0].Otel.Logs[0];

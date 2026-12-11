@@ -67,5 +67,19 @@ namespace mqtt2otel.Helper
 
             return false;
         }
+
+        /// <summary>
+        /// Converts a DateTimeOffset to a unix timestamp.
+        /// </summary>
+        /// <param name="t">The date time offset to be converted.</param>
+        /// <returns>The time as nanoseconds from the unix epoch.</returns>
+        public static ulong ToUnixNano(DateTimeOffset t) => (ulong)(t.UtcTicks - DateTimeOffset.UnixEpoch.UtcTicks) * 100;
+
+        /// <summary>
+        /// Converts a unix timestamp to a DateTimeOffset.
+        /// </summary>
+        /// <param name="unixNano">The unix timestamp.</param>
+        /// <returns>The converted DateTimeOffset.</returns>
+        public static DateTimeOffset UnixNanoToDateTimeOffset(ulong unixNano) => DateTimeOffset.UnixEpoch.AddTicks((long)(unixNano / 100));
     }
 }

@@ -423,5 +423,22 @@ namespace mqtt2otel.ManifestExplorer.Tests.Helper
 
             return result;
         }
+
+        /// <summary>
+        /// Waits until the Blazor circuit of the current page is interactive.
+        /// </summary>
+        /// <param name="timeoutMs">The maximum time to wait in milliseconds.</param>
+        /// <returns>A task that completes when the page is interactive.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="timeoutMs"/> is not positive.</exception>
+        protected async Task WaitForBlazorReadyAsync(float timeoutMs = 15000)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeoutMs);
+
+            await this.Page.Locator("[data-blazor-ready='true']").WaitForAsync(new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Attached,
+                Timeout = timeoutMs,
+            });
+        }
     }
 }

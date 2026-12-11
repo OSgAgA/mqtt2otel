@@ -1,9 +1,11 @@
-﻿using System;
+﻿using OpenTelemetry.Proto.Common.V1;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using YamlDotNet.Core.Tokens;
 
 namespace mqtt2otel.Helper
 {
@@ -13,6 +15,28 @@ namespace mqtt2otel.Helper
     /// </summary>
     public static class OtelAttributeExtensions
     {
+        /// <summary>
+        /// Creates a key value pair as used in otel attributes.
+        /// </summary>
+        /// <param name="key">The attribute key.</param>
+        /// <param name="value">The attribute value.</param>
+        /// <returns>The created KeyValue type.</returns>
+        private static KeyValue ToProtoKeyValueInternal(string key, string value) => new() { Key = key, Value = new AnyValue { StringValue = value } };
+
+        /// <summary>
+        /// Converts a list of otel attributes to the open telemetry proto buffer representation.
+        /// </summary>
+        /// <param name="attributes">The attributes to be converted.</param>
+        /// <returns>The converted attributes.</returns>
+        public static List<KeyValue> ToProtoKeyValue(this List<OtelAttribute> attributes)
+        {
+            var result = new List<KeyValue>();
+
+            attributes.ForEach(attr => result.Add(new KeyValue() { Key = attr.Key, Value = new AnyValue { StringValue = attr.Value.ToString() } }));
+
+            return result; 
+        }
+
         /// <summary>
         /// Combines two attribute enumerables to one.
         /// </summary>

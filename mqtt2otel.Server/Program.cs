@@ -4,6 +4,7 @@ using mqtt2otel.Helper;
 using mqtt2otel.Interfaces;
 using mqtt2otel.InternalLogging;
 using mqtt2otel.InternalMetrics;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
 using mqtt2otel.Stores;
@@ -56,6 +57,7 @@ namespace mqtt2otel.Server
             builder.Services.AddSingleton<IDynamicSubscriptionStore>(localStore);
             builder.Services.AddSingleton<OtelCollector>();
             builder.Services.AddSingleton<MessageProcessor>();
+            builder.Services.AddSingleton<IOtelExporterFactory, OtelExporterFactory>();
 
             builder.Services.AddHttpClient("ServerAPI", (serviceProvider, client) =>
             {

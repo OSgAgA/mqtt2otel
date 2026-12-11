@@ -5,6 +5,7 @@ using mqtt2otel.Interfaces;
 using mqtt2otel.InternalLogging;
 using mqtt2otel.InternalMetrics;
 using mqtt2otel.Manifest;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
 using mqtt2otel.Shared.Helper;
 using mqtt2otel.Stores;
@@ -91,6 +92,11 @@ namespace mqtt2otel
         private IDateTimeProvider dateTimeProvider;
 
         /// <summary>
+        /// The factory for creating open telemetry exporters.
+        /// </summary>
+        private IOtelExporterFactory exporterFactory;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="OtelCoordinator"/> class.
         /// </summary>
         /// <param name="internalLogger">The logger used for internal logging.</param>
@@ -100,7 +106,7 @@ namespace mqtt2otel
         /// <param name="embeddedExpressionParser">The parser used for parsing expressions embedded in a subscription.</param>
         /// <param name="collector">The open telemetry collector helper.</param>
         public OtelCoordinator(ILogger<OtelCoordinator> internalLogger, IOtelExporterBuilder exporterBuilder, IDataStores dataStores, OtelInternalMeter meter, IEmbeddedExpressionParser embeddedExpressionParser,
-            ApplicationSettings settings, OtelCollector collector, IDateTimeProvider dateTimeProvider)
+            ApplicationSettings settings, OtelCollector collector, IDateTimeProvider dateTimeProvider, IOtelExporterFactory exporterFactory)
         {
             this.otelMeter = meter;
             this.internalLogger = internalLogger;
@@ -111,6 +117,7 @@ namespace mqtt2otel
             this.settings = settings;
             this.collector = collector;
             this.dateTimeProvider = dateTimeProvider;
+            this.exporterFactory = exporterFactory;
         }
 
         /// <summary>
@@ -285,50 +292,17 @@ namespace mqtt2otel
         /// <param name="manifest">The rules for creating meters.</param>
         private void InitializeMeters(Manifest.Manifest manifest)
         {
-            this.otelMeterFactory = new OtelMeterFactory(manifest.OtelScopes, settings);
+            this.otelMeterFactory = new OtelMeterFactory(manifest.OtelScopes, settings, this.exporterFactory);
+            this.otelMeterFactory.RegisterOtelConnections(manifest.OtelConnections);
 
             foreach (var processor in manifest.Processors)
             {
                 foreach (var metric in processor.Otel.Metrics)
                 {
-                    this.otelMeterFactory.GetOrCreateMeter(metric.OtelConnection, metric.OtelScope);
+                    if (metric.OtelConnection == null) continue;
+
+                    this.otelMeterFactory.GetOrCreateResource(metric.OtelConnection, metric.OtelScope);
                 }
-            }
-
-            // Create meter providers and add metrics
-            foreach (var otelConnection in manifest.OtelConnections)
-            {
-                var resourceAttributes = new List<KeyValuePair<string, object>>()
-                {
-                    new KeyValuePair<string, object>(InternalAttributes.ExporterRoutingId, otelConnection.Slug)
-                };
-
-                var builder = Sdk.CreateMeterProviderBuilder()
-                    .SetResourceBuilder(
-                            ResourceBuilder.CreateDefault()
-                            .AddService(otelConnection.ServiceName, serviceNamespace: otelConnection.ServiceNamespace, serviceVersion: otelConnection.ServiceVersion)
-                            .AddAttributes(resourceAttributes));
-
-                foreach (var meterName in this.otelMeterFactory.GetMeterNamesForConnection(otelConnection.Name))
-                {
-                    builder.AddMeter(meterName);
-                }
-
-                var connection = new OtelServerConnection()
-                {
-                    Endpoint = new OtelServerEndpoint()
-                    {
-                        Address = "http://localhost:4317"
-                    },
-                    OtlpExportProtocol = OtlpExportProtocol.Grpc,
-                    ExportProcessorType = ExportProcessorType.Simple
-                };
-
-                this.exporterBuilder.AddToMeterProviderBuilder(builder, connection);
-
-                var provider = builder.Build();
-
-                this.meterProviders.Add(provider);
             }
         }
 
@@ -390,38 +364,9 @@ namespace mqtt2otel
                 throw new Exception($"{nameof(CreateInstrument)} called with {nameof(this.otelMeterFactory)} not set.");
             }
 
-            var meter = this.otelMeterFactory.GetOrCreateMeter(measurement.OtelConnection, measurement.OtelScope);
+            var resource = this.otelMeterFactory.GetOrCreateResource(measurement.OtelConnection, measurement.OtelScope);
 
-            string instrumentCreationMethodName = string.Empty;
-
-            switch (measurement.Instrument)
-            {
-                case OtelMetricInstrument.Gauge:
-                    instrumentCreationMethodName = nameof(CreateGauge);
-                    break;
-                case OtelMetricInstrument.AsynchronousGauge:
-                    instrumentCreationMethodName = nameof(CreateAsynchronousGauge);
-                    break;
-                case OtelMetricInstrument.Counter:
-                    instrumentCreationMethodName = nameof(CreateCounter);
-                    break;
-                case OtelMetricInstrument.AsynchronousCounter:
-                    instrumentCreationMethodName = nameof(CreateAsynchronousCounter);
-                    break;
-                case OtelMetricInstrument.UpDownCounter:
-                    instrumentCreationMethodName = nameof(CreateUpDownCounter);
-                    break;
-                case OtelMetricInstrument.AsynchronousUpDownCounter:
-                    instrumentCreationMethodName = nameof(CreateAsynchronousUpDownCounter);
-                    break;
-                case OtelMetricInstrument.Histogram:
-                    instrumentCreationMethodName = nameof(CreateHistogram);
-                    break;
-                default:
-                    throw new Exception($"Unsupported otel metric type: '{measurement.Instrument.ToString()}' for metric {measurement.Name}.");
-            }
-
-            TypeHelper.CallMethodWithGenericType(this, measurement.SignalDataType, instrumentCreationMethodName, new object[] { measurement, parsingContext, meter });
+            TypeHelper.CallMethodWithGenericType(this, measurement.SignalDataType, nameof(CreateMeter), new object[] { measurement, parsingContext, resource });
         }
 
         /// <summary>
@@ -480,37 +425,13 @@ namespace mqtt2otel
         }
 
         /// <summary>
-        /// Creates an asynchronous gauge instrument and the corresponding signal store entry.
+        /// Creates a new meter for the value of the given type.
         /// </summary>
-        /// <typeparam name="T">The type of the signal stored.</typeparam>
-        /// <param name="measurement">The measurement for which the instrument should be created.</param>
-        /// <param name="context">The current parsing context.</param>
-        /// <param name="meter">The meter to which this instrument should be added.</param>
-        private void CreateAsynchronousGauge<T>(OtelMeasurement measurement, ParsingContext context, Meter meter) where T : struct
-        {
-            var metric = new OtelMetric<T>(
-                                default(T),
-                                this.embeddedExpressionParser.Expand(measurement.Description, context),
-                                this.embeddedExpressionParser.Expand(measurement.Unit, context),
-                                new List<OtelAttribute>());
-
-            this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-
-            meter.CreateObservableGauge<T>(
-                measurement.Name,
-                () => this.CreateMeasurement<T>(measurement),
-                metric.Unit,
-                metric.Description);
-        }
-
-        /// <summary>
-        /// Creates a synchronous gauge instrument and the corresponding signal store entry.
-        /// </summary>
-        /// <typeparam name="T">The type of the signal stored.</typeparam>
-        /// <param name="measurement">The measurement for which the instrument should be created.</param>
-        /// <param name="context">The current parsing context.</param>
-        /// <param name="meter">The meter to which this instrument should be added.</param>
-        private void CreateGauge<T>(OtelMeasurement measurement, ParsingContext context, Meter meter) where T : struct
+        /// <typeparam name="T">The type of the provided value.</typeparam>
+        /// <param name="measurement">The measurement containing the value.</param>
+        /// <param name="context">The parsing context.</param>
+        /// <param name="resource">The resource where this meter should be added to.</param>
+         private void CreateMeter<T>(OtelMeasurement measurement, ParsingContext context, OtelResourceBuffer resource) where T : struct
         {
             var metric = new OtelMetric<T>(
                     default(T),
@@ -520,149 +441,19 @@ namespace mqtt2otel
 
             this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
 
-            var gauge = meter.CreateGauge<T>(measurement.Name, metric.Unit, metric.Description);
-            this.dataStores.SignalStore.RegisterCallback(measurement, () => this.RecordAttributedValue<T>(measurement, (value, attributes) => gauge.Record(value, attributes)));
-        }
+            OtelMetricBuffer meter;
 
-        /// <summary>
-        /// Creates an asynchronous counter instrument and the corresponding signal store entry.
-        /// </summary>
-        /// <typeparam name="T">The type of the signal stored.</typeparam>
-        /// <param name="measurement">The measurement for which the instrument should be created.</param>
-        /// <param name="context">The current parsing context.</param>
-        /// <param name="meter">The meter to which this instrument should be added.</param>
-        private void CreateAsynchronousCounter<T>(OtelMeasurement measurement, ParsingContext context, Meter meter) where T : struct
-        {
-            var metric = new OtelMetric<T>(
-                    default(T),
-                    this.embeddedExpressionParser.Expand(measurement.Description, context),
-                    this.embeddedExpressionParser.Expand(measurement.Unit, context),
-                    new List<OtelAttribute>());
-
-            this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-            meter.CreateObservableCounter<T>(
-                measurement.Name,
-                () => this.CreateMeasurement<T>(measurement),
-                metric.Unit,
-                metric.Description);
-        }
-
-        /// <summary>
-        /// Creates an synchronous counter instrument and the corresponding signal store entry.
-        /// </summary>
-        /// <typeparam name="T">The type of the signal stored.</typeparam>
-        /// <param name="measurement">The measurement for which the instrument should be created.</param>
-        /// <param name="context">The current parsing context.</param>
-        /// <param name="meter">The meter to which this instrument should be added.</param>
-        private void CreateCounter<T>(OtelMeasurement measurement, ParsingContext context, Meter meter) where T : struct
-        {
-            var metric = new OtelMetric<T>(
-                    default(T),
-                    this.embeddedExpressionParser.Expand(measurement.Description, context),
-                    this.embeddedExpressionParser.Expand(measurement.Unit, context),
-                    new List<OtelAttribute>());
-
-            this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-            var counter = meter.CreateCounter<T>(measurement.Name, metric.Unit, metric.Description);
-            this.dataStores.SignalStore.RegisterCallback(measurement, () => this.RecordAttributedValue<T>(measurement, (value, attributes) => counter.Add(value, attributes)));
-        }
-
-        /// <summary>
-        /// Creates an asynchronous UpDownCounter instrument and the corresponding signal store entry.
-        /// </summary>
-        /// <typeparam name="T">The type of the signal stored.</typeparam>
-        /// <param name="measurement">The measurement for which the instrument should be created.</param>
-        /// <param name="context">The current parsing context.</param>
-        /// <param name="meter">The meter to which this instrument should be added.</param>
-        private void CreateAsynchronousUpDownCounter<T>(OtelMeasurement measurement, ParsingContext context, Meter meter) where T : struct
-        {
-            var metric = new OtelMetric<T>(
-                    default(T),
-                    this.embeddedExpressionParser.Expand(measurement.Description, context),
-                    this.embeddedExpressionParser.Expand(measurement.Unit, context),
-                    new List<OtelAttribute>());
-
-            this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-            meter.CreateObservableUpDownCounter<T>(
-                measurement.Name,
-                () => this.CreateMeasurement<T>(measurement),
-                metric.Unit,
-                metric.Description);
-        }
-
-        /// <summary>
-        /// Creates a synchronous UpDownCounter instrument and the corresponding signal store entry.
-        /// </summary>
-        /// <typeparam name="T">The type of the signal stored.</typeparam>
-        /// <param name="measurement">The measurement for which the instrument should be created.</param>
-        /// <param name="context">The current parsing context.</param>
-        /// <param name="meter">The meter to which this instrument should be added.</param>
-        private void CreateUpDownCounter<T>(OtelMeasurement measurement, ParsingContext context, Meter meter) where T : struct
-        {
-            var metric = new OtelMetric<T>(
-                    default(T),
-                    this.embeddedExpressionParser.Expand(measurement.Description, context),
-                    this.embeddedExpressionParser.Expand(measurement.Unit, context),
-                    new List<OtelAttribute>());
-
-            this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-            var counter = meter.CreateUpDownCounter<T>(measurement.Name, metric.Unit, metric.Description);
-            this.dataStores.SignalStore.RegisterCallback(measurement, () => this.RecordAttributedValue<T>(measurement, (value, attributes) => counter.Add(value, attributes)));
-        }
-
-        /// <summary>
-        /// Creates a synchronous histogram instrument and the corresponding signal store entry.
-        /// </summary>
-        /// <typeparam name="T">The type of the signal stored.</typeparam>
-        /// <param name="measurement">The measurement for which the instrument should be created.</param>
-        /// <param name="context">The current parsing context.</param>
-        /// <param name="meter">The meter to which this instrument should be added.</param>
-        private void CreateHistogram<T>(OtelMeasurement measurement, ParsingContext context, Meter meter) where T : struct
-        {
-            var metric = new OtelMetric<T>(
-                    default(T),
-                    this.embeddedExpressionParser.Expand(measurement.Description, context),
-                    this.embeddedExpressionParser.Expand(measurement.Unit, context),
-                    new List<OtelAttribute>());
-
-            this.dataStores.SignalStore.StoreValue<T>(measurement, metric);
-
-            Histogram<T>? histogram = null;
-
-            if (measurement.HistogramBucketBoundaries != null && measurement.HistogramBucketBoundaries.Count > 0)
+            if (measurement.Instrument == OtelMetricInstrument.Histogram && measurement.HistogramBucketBoundaries.Count > 0)
             {
-                var list = TypeHelper.Parse<T>(measurement.HistogramBucketBoundaries);
-                var readonlyList = list.AsReadOnly<T>();
-                var advice = new InstrumentAdvice<T>() { HistogramBucketBoundaries = readonlyList };
-                histogram = meter.CreateHistogram<T>(measurement.Name, metric.Unit, metric.Description, advice: advice);
+                var buckets = TypeHelper.Parse<double>(measurement.HistogramBucketBoundaries).ToArray();
+                meter = resource.AddMetric(new OtelMetricBuffer(measurement.Name, metric.Description, metric.Unit, measurement.Attributes, OtelMetricInstrument.Histogram, measurement.SignalDataType, buckets));
             }
             else
             {
-                histogram = meter.CreateHistogram<T>(measurement.Name, metric.Unit, metric.Description);
+                meter = resource.AddMetric(new OtelMetricBuffer(measurement.Name, metric.Description, metric.Unit, measurement.Attributes, measurement.Instrument, measurement.SignalDataType));
             }
 
-            if (histogram != null)
-            {
-                this.dataStores.SignalStore.RegisterCallback(measurement, () => this.RecordAttributedValue<T>(measurement, (value, attributes) => histogram.Record(value, attributes)));
-            }
-        }
-
-        /// <summary>
-        /// Transforms a value from the signal store into a measurement to be used by the open telementry instruments.
-        /// </summary>
-        /// <typeparam name="TPayload">The type of the value.</typeparam>
-        /// <param name="measurement">The measurement that should be written to the store.</param>
-        /// <returns>The created measurement.</returns>
-        private Measurement<TPayload> CreateMeasurement<TPayload>(OtelMeasurement measurement) where TPayload : struct
-        {
-            var metric = this.dataStores.SignalStore.GetValue<TPayload>(measurement);
-
-            this.internalLogger.LogDebug("Providing measurement ({Value}) with attributes ({Attributes}).", metric.Value.ToString().SanitizeForLog(), string.Join(",", metric.Attributes.Select(attribute => attribute.Key.SanitizeForLog() + ": " + attribute.Value.ToString().SanitizeForLog())));
-
-            return new Measurement<TPayload>(
-                value: metric.Value,
-                tags: metric.Attributes.ToKeyValuePairs()
-            );
+            this.dataStores.SignalStore.RegisterCallback(measurement, (timestamp) => this.RecordAttributedValue<T>(measurement, (value, attributes) => meter.AddDatapoint(timestamp ?? DateTime.UtcNow, value, attributes.ToOtelAttributes())));
         }
 
         /// <summary>

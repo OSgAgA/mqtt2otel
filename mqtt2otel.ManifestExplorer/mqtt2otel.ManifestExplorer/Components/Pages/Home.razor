@@ -10,6 +10,8 @@
 
 <PageTitle>mqtt2otel manifest explorer</PageTitle>
 
+<span data-testid="blazor-ready" data-blazor-ready="@(this.isReady ? "true" : "false")" hidden></span>
+
 <div class="flex-container" style="align-content:center">
     <Card style="max-width: 900px; margin: auto; padding-bottom: 20px; padding-top: 20px; margin-top:50px">
         <img src="images/logo-new.png" alt="mqtt2otel logo" style="width: 400px; margin: auto;" />
@@ -35,6 +37,11 @@
 
 @code
 {
+        /// <summary>
+    /// Indicates whether the first interactive render has completed.
+    /// </summary>
+    private bool isReady;
+
     /// <summary>
     /// Gets or sets the part of the path that will not be processed by the page. This is for telemetry purposes only!
     /// </summary>
@@ -52,6 +59,12 @@
             var browserInfo = await JS.InvokeAsync<ClientInfo>("getClientInfo");
 
             rum.RecordPageLoad(browserInfo, "Home");
+
+            if (!this.isReady)
+            {
+                this.isReady = true;
+                this.StateHasChanged();
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(this.UnprocessedPath))

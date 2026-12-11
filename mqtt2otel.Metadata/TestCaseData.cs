@@ -34,19 +34,6 @@ namespace mqtt2otel.Shared
         public bool ShowResultDetails { get; set; } = false;
 
         /// <summary>
-        /// Loads all tests as member data that can be used in a unit test.
-        /// </summary>
-        /// <returns>All available test cases.</returns>
-        /// <exception cref="Exception">Thrown if directory with json files describing the test cases is not found.</exception>
-        public static IEnumerable<object[]> LoadAllAsMemberdata()
-        {
-            foreach (var testCase in TestCaseData.LoadAll())
-            {
-                yield return new object[] { testCase };
-            }
-        }
-
-        /// <summary>
         /// Loads all tests as member data test id that can be used in a unit test.
         /// </summary>
         /// <returns>All available test cases.</returns>
@@ -56,19 +43,6 @@ namespace mqtt2otel.Shared
             foreach (var testCase in TestCaseData.LoadAll())
             {
                 yield return new object[] { testCase.Setup.Id };
-            }
-        }
-
-        /// <summary>
-        /// Loads all tests as member data that can be used in a unit test.
-        /// </summary>
-        /// <returns>All available test cases.</returns>
-        /// <exception cref="Exception">Thrown if directory with json files describing the test cases is not found.</exception>
-        public static IEnumerable<object[]> LoadExamplesAsMemberdata()
-        {
-            foreach (var testCase in TestCaseData.LoadAll().Where(test => test.Setup.CreateExample))
-            {
-                yield return new object[] { testCase };
             }
         }
 

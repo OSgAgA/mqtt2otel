@@ -20,6 +20,8 @@
 
 <div class="container-fluid">
 
+    <span data-testid="blazor-ready" data-blazor-ready="@(this.isReady ? "true" : "false")" hidden></span>
+
     <CreateJsonDialog @ref="modal" Data="@this.Data" Result="@this.Result" />
 
     <div class="row g-4">
@@ -79,6 +81,11 @@
 
 @code
 {
+    /// <summary>
+    /// Indicates whether the first interactive render has completed.
+    /// </summary>
+    private bool isReady;
+
     /// <summary>
     /// The modal dialog used for creating json data.
     /// </summary>
@@ -205,6 +212,12 @@
             var browserInfo = await JS.InvokeAsync<ClientInfo>("getClientInfo");
 
             rum.RecordPageLoad(browserInfo, "Explorer");
+
+            if (!this.isReady)
+            {
+                this.isReady = true;
+                this.StateHasChanged();
+            }
         }
 
         await base.OnAfterRenderAsync(firstRender);

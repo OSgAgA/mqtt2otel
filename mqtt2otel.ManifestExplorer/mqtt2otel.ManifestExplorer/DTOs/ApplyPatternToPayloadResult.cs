@@ -81,20 +81,22 @@ namespace mqtt2otel.ManifestExplorer.DTOs
         /// Initializes a new instance of the <see cref="ApplyPatternToPayloadResult"/> class.        
         /// </summary>
         /// <param name="exportBuilder">The export builder containing the metrics and log results.</param>
-        /// <param name="error">The error result.</param>
+        /// <param name="metrics">The created metrics.</param>
+        /// <param name="errors">The error result.</param>
         /// <param name="state">The internall application state.</param>
-        public ApplyPatternToPayloadResult(OtelTestExporterBuilder? exportBuilder = null, List<ErrorTestData>? errors = null, InternalState? state = null)
+        public ApplyPatternToPayloadResult(OtelTestExporterBuilder? exportBuilder = null, List<MetricTestData>? metrics = null, List<ErrorTestData>? errors = null, InternalState? state = null)
         {
-            this.Initialize(exportBuilder, errors, state);
+            this.Initialize(exportBuilder, metrics ?? new List<MetricTestData>(), errors, state);
         }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ApplyPatternToPayloadResult"/> class.        
         /// </summary>
         /// <param name="exportBuilder">The export builder containing the metrics and log results.</param>
-        /// <param name="error">The error result.</param>
+        /// <param name="metrics">The created metrics.</param>
+        /// <param name="errors">The error result.</param>
         /// <param name="state">The internall application state.</param>
-        private void Initialize(OtelTestExporterBuilder? exportBuilder, List<ErrorTestData>? errors, InternalState? state)
+        private void Initialize(OtelTestExporterBuilder? exportBuilder, List<MetricTestData> metrics, List<ErrorTestData>? errors, InternalState? state)
         {
             if (errors != null)
             {
@@ -106,10 +108,7 @@ namespace mqtt2otel.ManifestExplorer.DTOs
 
             if (exportBuilder != null)
             {
-                foreach (var connectionValue in exportBuilder.GetAllMetrics())
-                {
-                    this.Metrics.Add(new MetricTestData(connectionValue.Value, connectionValue.Connection));
-                }
+                this.Metrics = metrics;
 
                 foreach (var connectionValue in exportBuilder.GetAllLogs())
                 {
@@ -131,15 +130,16 @@ namespace mqtt2otel.ManifestExplorer.DTOs
         /// <param name="exportBuilder">The export builder containing the metrics and log results.</param>
         /// <param name="error">The error result.</param>
         /// <param name="state">The internall application state.</param>
-        public ApplyPatternToPayloadResult(OtelTestExporterBuilder? exportBuilder = null, ErrorTestData? error = null, InternalState? state = null)
+        /// <param name="metrics">The created metrics.</param>
+        public ApplyPatternToPayloadResult(OtelTestExporterBuilder? exportBuilder = null, List<MetricTestData>? metrics = null, ErrorTestData? error = null, InternalState? state = null)
         {
             if (error == null)
             {
-                this.Initialize(exportBuilder, new List<ErrorTestData>(), state);
+                this.Initialize(exportBuilder, metrics ?? new List<MetricTestData>(), new List<ErrorTestData>(), state);
             }
             else
             {
-                this.Initialize(exportBuilder, new List<ErrorTestData> { error }, state);
+                this.Initialize(exportBuilder, metrics ?? new List<MetricTestData>(), new List<ErrorTestData> { error }, state);
             }
         }
 

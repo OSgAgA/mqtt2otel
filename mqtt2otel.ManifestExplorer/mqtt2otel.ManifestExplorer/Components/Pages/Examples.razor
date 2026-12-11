@@ -16,6 +16,8 @@
     Please choose from a set of predefined examples to get you started using the manifest explorer.
 </p>
 
+<span data-testid="blazor-ready" data-blazor-ready="@(this.isReady ? "true" : "false")" hidden></span>
+
 <div class="view-switcher" style="padding: 13px;">
     <span class="view-label @(showTable ? "" : "active")">
         <i class="bi bi-grid-3x3-gap"></i>
@@ -127,6 +129,11 @@
 @code
 {
     /// <summary>
+    /// Indicates whether the first interactive render has completed.
+    /// </summary>
+    private bool isReady;
+
+    /// <summary>
     /// A indicator, that determines whether data should be shown inside a table or in cards.
     /// </summary>
     private bool showTable;
@@ -152,6 +159,12 @@
             var browserInfo = await JS.InvokeAsync<ClientInfo>("getClientInfo");
 
             rum.RecordPageLoad(browserInfo, "Examples");
+
+            if (!this.isReady)
+            {
+                this.isReady = true;
+                this.StateHasChanged();
+            }
         }
 
         await base.OnAfterRenderAsync(firstRender);

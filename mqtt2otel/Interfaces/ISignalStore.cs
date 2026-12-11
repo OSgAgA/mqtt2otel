@@ -33,8 +33,8 @@ namespace mqtt2otel.Interfaces
         /// Register a callback function that will be called when a value with the given key is stored or updaten in the signal store.
         /// </summary>
         /// <param name="measurement">The measurement to be stored.</param>
-        /// <param name="callback">The callback to be called.</param>
-        public void RegisterCallback(OtelMeasurement measurement, Action callback);
+        /// <param name="callback">The callback to be called. The timestamp of the measurement will be provided as a parameter.</param>
+        public void RegisterCallback(OtelMeasurement measurement, Action<DateTime?> callback);
 
         /// <summary>
         /// Stores a value inside the signal store.

@@ -61,10 +61,9 @@ namespace mqtt2otel
         /// </summary>
         /// <param name="internalLogger">The logger used for internal logging.</param>
         /// <param name="manifestCoordinator">The manifest coordinator used for loading, unloading and reloading of manifests files.</param>
-        /// <param name="objectFactory">The object factory for creating objects from a yaml file.</param>
         /// <param name="settings">The application settings.</param>
         /// <param name="exporterBuilder">The exporter builder for connecting the metrics to an otel exporter.</param>
-        public Bootstrapper(ILogger<Bootstrapper> internalLogger, IManifestCoordinator manifestCoordinator, IObjectFactory objectFactory, ApplicationSettings settings, IOtelExporterBuilder exporterBuilder, InternalIds ids)
+        public Bootstrapper(ILogger<Bootstrapper> internalLogger, IManifestCoordinator manifestCoordinator, ApplicationSettings settings, IOtelExporterBuilder exporterBuilder, InternalIds ids)
         {
             this.ids = ids;
             this.internalLogger = internalLogger;

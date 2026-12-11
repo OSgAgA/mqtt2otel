@@ -5,6 +5,7 @@ using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -73,6 +74,11 @@ namespace mqtt2otel.Manifest
         /// Gets or sets the temporality preference of the metric reader.
         /// </summary>
         public MetricReaderTemporalityPreference TemporalityPreference { get; set; } = MetricReaderTemporalityPreference.Cumulative;
+
+        /// <summary>
+        /// The maximum amount of datapoints, that are kept in the buffer before the message is send, when <see cref="ExportProcessorType.Batch"/> is used.
+        /// </summary>
+        public int BatchSize { get; set; } = 100;
 
         /// <summary>
         /// Validates the object.

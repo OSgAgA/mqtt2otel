@@ -1,4 +1,5 @@
 ﻿using mqtt2otel.Helper;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Shared.Helper;
 using mqtt2otel.Shated;
 using OpenTelemetry.Metrics;
@@ -72,119 +73,133 @@ namespace mqtt2otel.Metadata
         public MetricTestData() { }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="MetricTestData"/> class.
+        /// Creates a new list of <see cref="MetricTestData"/> from <see cref="OtelMetricBuffer"/>.
         /// </summary>
-        /// <param name="metric">The metric representing the expected result.</param>
-        /// <param name="connection">The open telemetry connection name.</param>
-        public MetricTestData(Metric metric, OtelServerConnectionInfo connection)
+        /// <param name="metrics">The metrics representing the expected result.</param>
+        public static List<MetricTestData> FromExporters(List<IOtelExporter> exporters)
         {
-            this.Name = metric.Name;
-            this.Connection = connection;
-            this.OtelServer = metric.MeterName;
-            this.ScopeVersion = metric.MeterVersion;
-            this.ScopeName = metric.MeterName;
-            this.ScopeTags = metric.MeterTags;
-            this.Description = metric.Description;
-            this.Unit = metric.Unit;
-            this.MetricType = metric.MetricType;
+            var result = new List<MetricTestData>();
 
-            foreach (var metricPoint in metric.GetMetricPoints())
+            foreach (var exporter in exporters)
             {
-                object value = "";
-
-                switch (metric.MetricType)
+                foreach (var resource in exporter.Resources)
                 {
-                    case MetricType.LongSum:
-                        value = metricPoint.GetSumLong();
-                        break;
-                    case MetricType.DoubleSum:
-                        value = metricPoint.GetSumDouble();
-                        break;
-                    case MetricType.LongGauge:
-                        value = metricPoint.GetGaugeLastValueLong();
-                        break;
-                    case MetricType.DoubleGauge:
-                        value = metricPoint.GetGaugeLastValueDouble();
-                        break;
-                    case MetricType.Histogram:
-                        value = metricPoint.GetHistogramSum();
-                        break;
-                    case MetricType.ExponentialHistogram:
-                        value = metricPoint.GetExponentialHistogramData();
-                        break;
-                    case MetricType.LongSumNonMonotonic:
-                        value = metricPoint.GetSumLong();
-                        break;
-                    case MetricType.DoubleSumNonMonotonic:
-                        value = metricPoint.GetSumDouble();
-                        break;
-                }
-
-                var point = new MetricPointTestData(value, metricPoint.StartTime, metricPoint.EndTime);
-
-                if (metricPoint.Tags.Count > 0)
-                {
-                    foreach (var tag in metricPoint.Tags)
+                    foreach (var metric in resource.Metrics)
                     {
-
-                        point.Tags[tag.Key] = tag.Value;
-
-                        if (tag.Key == InternalAttributes.TimestampId && tag.Value != null)
+                        var newMetric = new MetricTestData();
+                        newMetric.Name = metric.Name;
+                        newMetric.Connection = new OtelServerConnectionInfo()
                         {
-                            if (DateTimeHelper.TryParseToUtc(tag.Value.ToString() ?? string.Empty, out var timestamp))
+                            Name = exporter.Connection.Name,
+                            MinimumLogLevel = exporter.Connection.MinimumLogLevel.ToString(),
+                            ServiceName = exporter.Connection.ServiceName,
+                            ServiceNamespace = exporter.Connection.ServiceNamespace,
+                            ServiceVersion = exporter.Connection.ServiceVersion,
+                            EndpointAddress = exporter.Connection.Endpoint.FullAddress
+                        };
+                        newMetric.OtelServer = exporter.Connection.Name;
+                        newMetric.ScopeVersion = resource.Scope.Version ?? string.Empty;
+                        newMetric.ScopeName = resource.Scope.Name ?? string.Empty;
+                        newMetric.ScopeTags = resource.Scope.Attributes.ToKeyValuePairs();
+                        newMetric.Description = metric.Description;
+                        newMetric.Unit = metric.Unit;
+
+                        switch (metric.Instrument)
+                        {
+                            case Manifest.OtelMetricInstrument.Gauge:
+                                if (metric.SignalDataType.IsInteger())
+                                {
+                                    newMetric.MetricType = MetricType.LongGauge;
+                                }
+                                else
+                                {
+                                    newMetric.MetricType = MetricType.DoubleGauge;
+                                }
+                                break;
+                            case Manifest.OtelMetricInstrument.AsynchronousGauge:
+                                if (metric.SignalDataType.IsInteger())
+                                {
+                                    newMetric.MetricType = MetricType.LongGauge;
+                                }
+                                else
+                                {
+                                    newMetric.MetricType = MetricType.DoubleGauge;
+                                }
+                                break;
+                            case Manifest.OtelMetricInstrument.Counter:
+                                if (metric.SignalDataType.IsInteger())
+                                {
+                                    newMetric.MetricType = MetricType.LongSum;
+                                }
+                                else
+                                {
+                                    newMetric.MetricType = MetricType.DoubleSum;
+                                }
+                                break;
+                            case Manifest.OtelMetricInstrument.AsynchronousCounter:
+                                if (metric.SignalDataType.IsInteger())
+                                {
+                                    newMetric.MetricType = MetricType.LongSum;
+                                }
+                                else
+                                {
+                                    newMetric.MetricType = MetricType.DoubleSum;
+                                }
+                                break;
+                            case Manifest.OtelMetricInstrument.UpDownCounter:
+                                if (metric.SignalDataType.IsInteger())
+                                {
+                                    newMetric.MetricType = MetricType.LongSumNonMonotonic;
+                                }
+                                else
+                                {
+                                    newMetric.MetricType = MetricType.DoubleSumNonMonotonic;
+                                }
+                                break;
+                            case Manifest.OtelMetricInstrument.AsynchronousUpDownCounter:
+                                if (metric.SignalDataType.IsInteger())
+                                {
+                                    newMetric.MetricType = MetricType.LongSumNonMonotonic;
+                                }
+                                else
+                                {
+                                    newMetric.MetricType = MetricType.DoubleSumNonMonotonic;
+                                }
+                                break;
+                            case Manifest.OtelMetricInstrument.Histogram:
+                                newMetric.MetricType = MetricType.Histogram;
+                                break;
+                            default:
+                                break;
+                        }
+
+                        if (metric.Instrument == Manifest.OtelMetricInstrument.Histogram)
+                        {
+                            throw new NotImplementedException();
+                        }
+                        else
+                        {
+                            foreach (var dataPoint in metric.NumberDataPoints)
                             {
-                                point.StartTime = timestamp;
-                                point.EndTime = timestamp;
+                                var value = metric.SignalDataType.IsInteger() ? dataPoint.AsInt : dataPoint.AsDouble;
+                                var point = new MetricPointTestData(value, DateTimeHelper.UnixNanoToDateTimeOffset(dataPoint.TimeUnixNano), DateTimeHelper.UnixNanoToDateTimeOffset(dataPoint.TimeUnixNano));
+                                foreach (var attribute in dataPoint.Attributes)
+                                {
+                                    if (attribute.Value.HasIntValue) point.Tags.Add(attribute.Key, attribute.Value.IntValue);
+                                    if (attribute.Value.HasDoubleValue) point.Tags.Add(attribute.Key, attribute.Value.DoubleValue);
+                                    if (attribute.Value.HasBoolValue) point.Tags.Add(attribute.Key, attribute.Value.BoolValue);
+                                    if (attribute.Value.HasStringValue) point.Tags.Add(attribute.Key, attribute.Value.StringValue);
+                                }
+
+                                newMetric.MetricPoints.Add(point);
                             }
                         }
+                        result.Add(newMetric);
                     }
-
-                    this.MetricPoints.Add(point);
-                }
-            }
-        }
-
-        /// <inheritdoc/>
-        public override string ToString()
-        {
-            var sb = new StringBuilder();
-
-            sb.Append("Name: ");
-            sb.AppendLine(this.Name);
-
-            sb.Append("  Otel server: ");
-            sb.AppendLine(this.OtelServer);
-
-
-            sb.Append("  Meter version: ");
-            sb.AppendLine(this.ScopeVersion);
-
-            sb.Append("  Description: ");
-            sb.AppendLine(this.Description);
-
-            sb.Append("  Unit: ");
-            sb.AppendLine(this.Unit);
-
-            sb.Append("  Metric type: ");
-            sb.AppendLine(this.MetricType.ToString());
-
-            sb.AppendLine("  Metric points: ");
-            foreach (var metricPoint in this.MetricPoints)
-            {
-                sb.Append("    Value:");
-                sb.AppendLine(" " + metricPoint.Value.ToString());
-
-                sb.AppendLine($"    Start time: {metricPoint.StartTime}");
-                sb.AppendLine($"    End time: {metricPoint.EndTime}");
-
-                sb.AppendLine("    Attributes:");
-                foreach (var tag in metricPoint.Tags)
-                {
-                    sb.AppendLine("      " + tag.Key + ": " + tag.Value);
                 }
             }
 
-            return sb.ToString();
+            return result;
         }
     }
 }

@@ -6,6 +6,7 @@ using mqtt2otel.Metadata;
 using mqtt2otel.Shared;
 using mqtt2otel.Stores;
 using System.Drawing;
+using Xunit.Internal;
 using static System.Net.Mime.MediaTypeNames;
 
 namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
@@ -321,6 +322,7 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
             if (testCase.Setup.CreateExample && this.Settings.Browser != BrowserEngine.Firefox)
             {
                 await this.Page.GotoAsync(this.ServerAddress);
+                await this.WaitForBlazorReadyAsync();
                 await this.Page.GetByTestId("button-start-with-example").ClickAsync();
 
                 var link = this.Page.Locator($"a[href$='exampleId={testCase.Setup.Id}']").First;
@@ -332,6 +334,8 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
                 string uri = $"{this.ServerAddress}Explorer/?exampleId={testCase.Setup.Id}";
                 await this.Page.GotoAsync(uri, new PageGotoOptions() { Timeout = 60000 });
             }
+
+            await this.WaitForBlazorReadyAsync();
         }
 
         /// <summary>
@@ -355,13 +359,32 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
                     await Expect(locator.GetByTestId("metric-point-value")).ToHaveTextAsync(point.Value.ToString()!);
                     await Expect(locator.GetByTestId("metric-point-unit")).ToHaveTextAsync(metric.Unit.ToString()!);
 
-                    await this.Iterate(locator, point.Tags, "attribute", async (tag, locator) =>
-                    {
-                        await Expect(locator.GetByTestId("attribute-key")).ToHaveTextAsync(tag.Key);
-                        await Expect(locator.GetByTestId("attribute-value")).ToHaveTextAsync(tag.Value?.ToString() ?? string.Empty);
-                    });
+                    await this.CheckAttributes(point.Tags, locator);
                 });
             });
+        }
+
+        /// <summary>
+        /// Checks whether all expected attributes exist. The order of the attributes is irrelevant.
+        /// </summary>
+        /// <param name="expected">The expected attributes.</param>
+        /// <param name="locator">The locator containing the attribute div.</param>
+        private async Task CheckAttributes(Dictionary<string, object?> expectedAttributes, ILocator locator)
+        {
+            Dictionary<string, string> expected = new();
+            expectedAttributes.ForEach(kv => expected.Add(kv.Key, kv.Value?.ToString() ?? string.Empty));
+
+            var attributes = locator.GetByTestId("attribute");
+
+            // Web-first assertion: waits until Blazor has rendered all attributes
+            await Expect(attributes).ToHaveCountAsync(expected.Count);
+
+            var keys = await attributes.GetByTestId("attribute-key").AllInnerTextsAsync();
+            var values = await attributes.GetByTestId("attribute-value").AllInnerTextsAsync();
+
+            var actual = keys.Zip(values).ToDictionary(x => x.First, x => x.Second);
+
+            Assert.Equal(expected, actual);
         }
     }
 }
