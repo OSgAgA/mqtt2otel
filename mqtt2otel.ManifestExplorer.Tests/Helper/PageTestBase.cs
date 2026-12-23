@@ -401,7 +401,7 @@ namespace mqtt2otel.ManifestExplorer.Tests.Helper
                     await this.Context.Tracing.GroupEndAsync();
                     return response.Ok;
                 }
-                catch (PlaywrightException) when (attempt < maxAttempts)
+                catch (Exception e) when ( ( e is PlaywrightException or TimeoutException) && attempt < maxAttempts)
                 {
                     await Task.Delay(1000 * attempt);
                 }
