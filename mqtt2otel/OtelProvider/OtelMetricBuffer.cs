@@ -146,13 +146,7 @@ namespace mqtt2otel.OtelProvider
         /// <returns></returns>
         public async Task<bool> ContainsValues()
         {
-            await this.Block();
-
-            try
-            {
-                return this.count > 0;
-            }
-            finally { this.Unblock(); }
+            return this.count > 0;
         }
 
         /// <summary>
@@ -165,84 +159,78 @@ namespace mqtt2otel.OtelProvider
         /// <returns>The created scoped metrics.</returns>
         public async Task<ScopeMetrics> CreateMetric(OtelScopeBuffer otelScope)
         {
-            await this.Block();
-
-            try
+            var metric = new Metric
             {
-                var metric = new Metric
-                {
-                    Name = this.Name,
-                    Description = this.Description,
-                    Unit = this.Unit,
-                };
+                Name = this.Name,
+                Description = this.Description,
+                Unit = this.Unit,
+            };
 
-                switch (this.Instrument)
-                {
-                    case OtelMetricInstrument.Gauge:
-                        metric.Gauge = new Gauge();
-                        metric.Gauge.DataPoints.Add(this.NumberDataPoints);
-                        break;
-                    case OtelMetricInstrument.AsynchronousGauge:
-                        metric.Gauge = new Gauge();
-                        metric.Gauge.DataPoints.Add(this.NumberDataPoints);
-                        break;
-                    case OtelMetricInstrument.Counter:
-                        metric.Sum = new Sum
-                        {
-                            AggregationTemporality = AggregationTemporality.Delta,
-                            IsMonotonic = true,
-                            DataPoints = { this.NumberDataPoints }
-                        };
+            switch (this.Instrument)
+            {
+                case OtelMetricInstrument.Gauge:
+                    metric.Gauge = new Gauge();
+                    metric.Gauge.DataPoints.Add(this.NumberDataPoints);
+                    break;
+                case OtelMetricInstrument.AsynchronousGauge:
+                    metric.Gauge = new Gauge();
+                    metric.Gauge.DataPoints.Add(this.NumberDataPoints);
+                    break;
+                case OtelMetricInstrument.Counter:
+                    metric.Sum = new Sum
+                    {
+                        AggregationTemporality = AggregationTemporality.Delta,
+                        IsMonotonic = true,
+                        DataPoints = { this.NumberDataPoints }
+                    };
 
-                        break;
-                    case OtelMetricInstrument.AsynchronousCounter:
-                        metric.Sum = new Sum
-                        {
-                            AggregationTemporality = AggregationTemporality.Delta,
-                            IsMonotonic = true,
-                            DataPoints = { this.NumberDataPoints }
-                        };
-                        break;
-                    case OtelMetricInstrument.UpDownCounter:
-                        metric.Sum = new Sum
-                        {
-                            AggregationTemporality = AggregationTemporality.Delta,
-                            IsMonotonic = false,
-                            DataPoints = { this.NumberDataPoints }
-                        };
-                        break;
-                    case OtelMetricInstrument.AsynchronousUpDownCounter:
-                        metric.Sum = new Sum
-                        {
-                            AggregationTemporality = AggregationTemporality.Delta,
-                            IsMonotonic = false,
-                            DataPoints = { this.NumberDataPoints }
-                        };
-                        break;
-                    case OtelMetricInstrument.Histogram:
-                        metric.Histogram = new Histogram
-                        {
-                            AggregationTemporality = AggregationTemporality.Delta,
-                        };
+                    break;
+                case OtelMetricInstrument.AsynchronousCounter:
+                    metric.Sum = new Sum
+                    {
+                        AggregationTemporality = AggregationTemporality.Delta,
+                        IsMonotonic = true,
+                        DataPoints = { this.NumberDataPoints }
+                    };
+                    break;
+                case OtelMetricInstrument.UpDownCounter:
+                    metric.Sum = new Sum
+                    {
+                        AggregationTemporality = AggregationTemporality.Delta,
+                        IsMonotonic = false,
+                        DataPoints = { this.NumberDataPoints }
+                    };
+                    break;
+                case OtelMetricInstrument.AsynchronousUpDownCounter:
+                    metric.Sum = new Sum
+                    {
+                        AggregationTemporality = AggregationTemporality.Delta,
+                        IsMonotonic = false,
+                        DataPoints = { this.NumberDataPoints }
+                    };
+                    break;
+                case OtelMetricInstrument.Histogram:
+                    metric.Histogram = new Histogram
+                    {
+                        AggregationTemporality = AggregationTemporality.Delta,
+                    };
 
-                        foreach (var accumulator in this.attributeToAccumulatorMapping.Values)
-                        {
-                            metric.Histogram.DataPoints.Add(accumulator.CreateDataPoint());
-                        }
-                        break;
-                    default:
-                        break;
-                }
-
-                var scopedMetric = new ScopeMetrics()
-                {
-                    Metrics = { metric },
-                    Scope = otelScope.Create()
-                };
-
-                return scopedMetric;
+                    foreach (var accumulator in this.attributeToAccumulatorMapping.Values)
+                    {
+                        metric.Histogram.DataPoints.Add(accumulator.CreateDataPoint());
+                    }
+                    break;
+                default:
+                    break;
             }
-            finally { this.Unblock(); }
+
+            var scopedMetric = new ScopeMetrics()
+            {
+                Metrics = { metric },
+                Scope = otelScope.Create()
+            };
+
+            return scopedMetric;
         }
 
         /// <summary>

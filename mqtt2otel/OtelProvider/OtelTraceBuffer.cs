@@ -89,13 +89,7 @@ namespace mqtt2otel.OtelProvider
         /// <returns><see langword="true"/> if at least one span is buffered.</returns>
         public async Task<bool> ContainsValues()
         {
-            await this.Block();
-
-            try
-            {
-                return this.Spans.Count > 0;
-            }
-            finally { this.Unblock(); }
+            return this.Spans.Count > 0;
         }
 
         /// <summary>
@@ -109,14 +103,9 @@ namespace mqtt2otel.OtelProvider
         {
             ArgumentNullException.ThrowIfNull(otelScope);
 
-            await this.Block();
-            try
-            {
-                var scopeSpans = new ScopeSpans { Scope = otelScope.Create() };
-                scopeSpans.Spans.AddRange(this.Spans);
-                return scopeSpans;
-            }
-            finally { this.Unblock(); }
+            var scopeSpans = new ScopeSpans { Scope = otelScope.Create() };
+            scopeSpans.Spans.AddRange(this.Spans);
+            return scopeSpans;
         }
 
         /// <summary>
@@ -124,13 +113,7 @@ namespace mqtt2otel.OtelProvider
         /// </summary>
         public async Task ClearBuffer()
         {
-            await this.Block();
-
-            try
-            {
-                this.Spans.Clear();
-            }
-            finally { this.Unblock(); }
+            this.Spans.Clear();
         }
 
         /// <summary>

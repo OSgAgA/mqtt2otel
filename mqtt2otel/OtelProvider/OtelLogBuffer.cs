@@ -103,13 +103,7 @@ namespace mqtt2otel.OtelProvider
         /// <returns><see langword="true"/> if at least one record is buffered.</returns>
         public async Task<bool> ContainsValues()
         {
-            await this.Block();
-
-            try
-            {
-                return this.Records.Count > 0;
-            }
-            finally { this.Unblock(); }
+            return this.Records.Count > 0;
         }
 
         /// <summary>
@@ -123,14 +117,9 @@ namespace mqtt2otel.OtelProvider
         {
             ArgumentNullException.ThrowIfNull(otelScope);
 
-            await this.Block();
-            try
-            {
-                var scopeLogs = new ScopeLogs { Scope = otelScope.Create() };
-                scopeLogs.LogRecords.AddRange(this.Records);
-                return scopeLogs;
-            }
-            finally { this.Unblock(); }
+            var scopeLogs = new ScopeLogs { Scope = otelScope.Create() };
+            scopeLogs.LogRecords.AddRange(this.Records);
+            return scopeLogs;
         }
 
         /// <summary>
@@ -138,12 +127,7 @@ namespace mqtt2otel.OtelProvider
         /// </summary>
         public async Task ClearBuffer()
         {
-            await this.Block();
-            try
-            {
-                this.Records.Clear();
-            }
-            finally { this.Unblock(); }
+            this.Records.Clear();
         }
 
         /// <summary>
