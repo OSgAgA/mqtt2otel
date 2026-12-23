@@ -1,5 +1,4 @@
 ﻿using mqtt2otel.Manifest;
-using mqtt2otel.Shared.Helper;
 using System.Text.Json;
 
 namespace mqtt2otel
@@ -10,16 +9,6 @@ namespace mqtt2otel
 
     public class OtelAttribute
     {
-        /// <summary>
-        /// Tests whehter a name represents n internal attribute.
-        /// </summary>
-        /// <param name="name">The name under test.</param>
-        /// <returns>A value indicating, whether the provided name represents an internal attribute.</returns>
-        public static bool TestForInternalAttributeName(string name)
-        {
-            return name.StartsWith(InternalAttributes.InternalAttributePrefix);
-        }
-
         /// <summary>
         /// Gets or sets the key under which the variable can be identified.
         /// 
@@ -44,25 +33,12 @@ namespace mqtt2otel
             {
                 if (value is JsonElement element)
                 {
-                    this.value = this.ToObject(element);
+                    this.value = this.ToObject(element) ?? string.Empty;
                 }
                 else
                 {
                     this.value = value;
                 }
-            }
-        }
-
-        /// <summary>
-        /// Ensures, that this attribute is not an internal attribute.
-        /// </summary>
-        public void EnsureNotInternal()
-        {
-            this.IsInternal = false;
-
-            if (this.Key.StartsWith(InternalAttributes.InternalAttributePrefix))
-            {
-                this.Key = "_" + this.Key;
             }
         }
 
@@ -135,7 +111,7 @@ namespace mqtt2otel
         /// <param name="element">The element to be converted.</param>
         /// <returns>The converted element.</returns>
         /// <exception cref="NotSupportedException">Thrown if an unsupported value type is used.</exception>
-        private object ToObject(JsonElement element)
+        private object? ToObject(JsonElement element)
         {
             switch (element.ValueKind)
             {
@@ -170,6 +146,8 @@ namespace mqtt2otel
                     return false;
 
                 case JsonValueKind.Null:
+                    return null;
+
                 case JsonValueKind.Undefined:
 
                 default:

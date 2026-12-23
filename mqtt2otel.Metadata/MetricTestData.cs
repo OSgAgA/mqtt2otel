@@ -1,6 +1,5 @@
 ﻿using mqtt2otel.Helper;
 using mqtt2otel.OtelProvider;
-using mqtt2otel.Shared.Helper;
 using mqtt2otel.Shated;
 using OpenTelemetry.Metrics;
 using System;
@@ -73,9 +72,9 @@ namespace mqtt2otel.Metadata
         public MetricTestData() { }
 
         /// <summary>
-        /// Creates a new list of <see cref="MetricTestData"/> from <see cref="OtelMetricBuffer"/>.
+        /// Creates a new list of <see cref="MetricTestData"/> from <see cref="IOtelExporter"/>s.
         /// </summary>
-        /// <param name="metrics">The metrics representing the expected result.</param>
+        /// <param name="exporters">The exporters containing the expected result.</param>
         public static List<MetricTestData> FromExporters(List<IOtelExporter> exporters)
         {
             var result = new List<MetricTestData>();
@@ -88,15 +87,7 @@ namespace mqtt2otel.Metadata
                     {
                         var newMetric = new MetricTestData();
                         newMetric.Name = metric.Name;
-                        newMetric.Connection = new OtelServerConnectionInfo()
-                        {
-                            Name = exporter.Connection.Name,
-                            MinimumLogLevel = exporter.Connection.MinimumLogLevel.ToString(),
-                            ServiceName = exporter.Connection.ServiceName,
-                            ServiceNamespace = exporter.Connection.ServiceNamespace,
-                            ServiceVersion = exporter.Connection.ServiceVersion,
-                            EndpointAddress = exporter.Connection.Endpoint.FullAddress
-                        };
+                        newMetric.Connection = exporter.Connection.ToConnectionInfo();
                         newMetric.OtelServer = exporter.Connection.Name;
                         newMetric.ScopeVersion = resource.Scope.Version ?? string.Empty;
                         newMetric.ScopeName = resource.Scope.Name ?? string.Empty;

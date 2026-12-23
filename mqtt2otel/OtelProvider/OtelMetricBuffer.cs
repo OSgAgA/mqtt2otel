@@ -22,13 +22,8 @@ namespace mqtt2otel.OtelProvider
     /// <param name="instrument">The meter instrument.</param>
     /// <param name="signalDataType">The signal data type.</param>
     /// <param name="buckets">The buckets for a histogram data type. Will be ignored, if other instrument is used.</param>
-    public class OtelMetricBuffer(string name, string description, string unit, List<OtelAttribute> attributes, OtelMetricInstrument instrument, SignalDataType signalDataType, double[]? buckets = null)
+    public class OtelMetricBuffer(string name, string description, string unit, List<OtelAttribute> attributes, OtelMetricInstrument instrument, SignalDataType signalDataType, double[]? buckets = null) : OtelBuffer
     {
-        /// <summary>
-        /// Ensures, that no two threads access the buffer at the same time.
-        /// </summary>
-        private readonly Lock accessGate = new();
-
         /// <summary>
         /// The buffer for all numerical data points.
         /// </summary>
@@ -97,9 +92,10 @@ namespace mqtt2otel.OtelProvider
         /// <param name="timestamp">The timestamp, for which this measurement is valid.</param>
         /// <param name="value">The value.</param>
         /// <param name="attributes">The associated attributes.</param>
-        public void AddDatapoint<T>(DateTime timestamp, T value, List<OtelAttribute> attributes) where T : notnull
+        public async Task AddDatapoint<T>(DateTime timestamp, T value, List<OtelAttribute> attributes) where T : notnull
         {
-            lock (accessGate)
+            await this.Block();
+            try
             {
                 if (this.Instrument == OtelMetricInstrument.Histogram)
                 {
@@ -123,7 +119,7 @@ namespace mqtt2otel.OtelProvider
                     else if (typeof(T) == typeof(float) || typeof(T) == typeof(double) || typeof(T) == typeof(decimal))
                     {
                         dataPoint.AsDouble = Convert.ToDouble(value);
-                    } 
+                    }
                     else
                     {
                         return;
@@ -141,34 +137,22 @@ namespace mqtt2otel.OtelProvider
                     this.DataPointAdded(this, args);
                 }
             }
+            finally { this.Unblock(); }
         }
 
         /// <summary>
         /// Tests whether the buffer contains data points.
         /// </summary>
         /// <returns></returns>
-        public bool ContainsValues()
+        public async Task<bool> ContainsValues()
         {
-            lock (accessGate)
+            await this.Block();
+
+            try
             {
                 return this.count > 0;
             }
-        }
-
-        /// <summary>
-        /// Blocks the buffer.
-        /// </summary>
-        public void Block()
-        {
-            accessGate.Enter();
-        }
-
-        /// <summary>
-        /// Unblocks the buffer.
-        /// </summary>
-        public void Unblock()
-        {
-            accessGate.Exit();
+            finally { this.Unblock(); }
         }
 
         /// <summary>
@@ -179,9 +163,11 @@ namespace mqtt2otel.OtelProvider
         /// </summary>
         /// <param name="otelScope">The otel scope.</param>
         /// <returns>The created scoped metrics.</returns>
-        public ScopeMetrics CreateMetric(OtelScopeBuffer otelScope)
+        public async Task<ScopeMetrics> CreateMetric(OtelScopeBuffer otelScope)
         {
-            lock (accessGate)
+            await this.Block();
+
+            try
             {
                 var metric = new Metric
                 {
@@ -253,9 +239,10 @@ namespace mqtt2otel.OtelProvider
                     Metrics = { metric },
                     Scope = otelScope.Create()
                 };
-                
+
                 return scopedMetric;
             }
+            finally { this.Unblock(); }
         }
 
         /// <summary>

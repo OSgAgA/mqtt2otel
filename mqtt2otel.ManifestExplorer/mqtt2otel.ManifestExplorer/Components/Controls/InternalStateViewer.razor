@@ -236,8 +236,8 @@
                         {
                             <tr data-testid="internal-state-span-context-entry">
                                 <td data-testid="internal-state-span-context-id">@context.Id</td>
-                                <td data-testid="internal-state-span-context-trace-id">@context.TraceId.ToString()</td>
-                                <td data-testid="internal-state-span-context-span-id">@context.SpanId.ToString()</td>
+                                <td data-testid="internal-state-span-context-trace-id">@context.TraceId?.ToString()</td>
+                                <td data-testid="internal-state-span-context-span-id">@context.SpanId?.ToString()</td>
                             </tr>
                         }
                     </tbody>

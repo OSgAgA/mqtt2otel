@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using mqtt2otel.Helper;
+using mqtt2otel.Shated;
 using OpenTelemetry;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
@@ -96,6 +97,24 @@ namespace mqtt2otel.Manifest
             if (this.Name.Contains("\n") || this.Name.Contains("\r")) result.AddError("OtelConnection name must not contain a new line or carriage return.");
 
             this.Endpoint.Validate("Otel server connection", result);
+        }
+
+        /// <summary>
+        /// Converts the object to a <see cref="OtelServerConnectionInfo"/>.
+        /// </summary>
+        /// <returns>The newly created object.</returns>
+        public OtelServerConnectionInfo ToConnectionInfo()
+        {
+            return new OtelServerConnectionInfo()
+            {
+                Name = this.Name,
+                MinimumLogLevel = this.MinimumLogLevel.ToString(),
+                ServiceName = this.ServiceName,
+                ServiceNamespace = this.ServiceNamespace,
+                ServiceVersion = this.ServiceVersion,
+                EndpointAddress = this.Endpoint.FullAddress
+            };
+
         }
     }
 }

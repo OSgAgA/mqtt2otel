@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using mqtt2otel.Manifest;
 using mqtt2otel.Parser;
+using OpenTelemetry.Proto.Logs.V1;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -154,37 +155,111 @@ namespace mqtt2otel.Helper
         /// <summary>
         /// Maps strings to <see cref="LogLevel"/>.
         /// </summary>
-        private static readonly Dictionary<string, LogLevel> LogLevelMap = new()
+        private static readonly Dictionary<string, SeverityNumber> LogLevelMap = new()
         {
-            ["T"] = LogLevel.Trace,
-            ["TRC"] = LogLevel.Trace,
-            ["TRACE"] = LogLevel.Trace,
-            ["D"] = LogLevel.Debug,
-            ["DBG"] = LogLevel.Debug,
-            ["DEBUG"] = LogLevel.Debug,
-            ["I"] = LogLevel.Information,
-            ["INF"] = LogLevel.Information,
-            ["INFO"] = LogLevel.Information,
-            ["INFORMATION"] = LogLevel.Information,
-            ["W"] = LogLevel.Warning,
-            ["WRN"] = LogLevel.Warning,
-            ["WARN"] = LogLevel.Warning,
-            ["WARNING"] = LogLevel.Warning,
-            ["E"] = LogLevel.Error,
-            ["ERR"] = LogLevel.Error,
-            ["ERROR"] = LogLevel.Error,
-            ["C"] = LogLevel.Critical,
-            ["CTL"] = LogLevel.Critical,
-            ["CRIT"] = LogLevel.Critical,
-            ["CRITICAL"] = LogLevel.Critical,
-            ["A"] = LogLevel.Critical,
-            ["ALT"] = LogLevel.Critical,
-            ["ALRT"] = LogLevel.Critical,
-            ["ALERT"] = LogLevel.Critical,
-            ["F"] = LogLevel.Critical,
-            ["FTL"] = LogLevel.Critical,
-            ["FATAL"] = LogLevel.Critical,
+            ["T"] = SeverityNumber.Trace,
+            ["TRC"] = SeverityNumber.Trace,
+            ["TRACE"] = SeverityNumber.Trace,
+            ["D"] = SeverityNumber.Debug,
+            ["DBG"] = SeverityNumber.Debug,
+            ["DEBUG"] = SeverityNumber.Debug,
+            ["I"] = SeverityNumber.Info,
+            ["INF"] = SeverityNumber.Info,
+            ["INFO"] = SeverityNumber.Info,
+            ["INFORMATION"] = SeverityNumber.Info,
+            ["W"] = SeverityNumber.Warn,
+            ["WRN"] = SeverityNumber.Warn,
+            ["WARN"] = SeverityNumber.Warn,
+            ["WARNING"] = SeverityNumber.Warn,
+            ["E"] = SeverityNumber.Error,
+            ["ERR"] = SeverityNumber.Error,
+            ["ERROR"] = SeverityNumber.Error,
+            ["C"] = SeverityNumber.Fatal,
+            ["CTL"] = SeverityNumber.Fatal,
+            ["CRIT"] = SeverityNumber.Fatal,
+            ["CRITICAL"] = SeverityNumber.Fatal,
+            ["A"] = SeverityNumber.Fatal,
+            ["ALT"] = SeverityNumber.Fatal,
+            ["ALRT"] = SeverityNumber.Fatal,
+            ["ALERT"] = SeverityNumber.Fatal,
+            ["F"] = SeverityNumber.Fatal,
+            ["FTL"] = SeverityNumber.Fatal,
+            ["FATAL"] = SeverityNumber.Fatal,
         };
+
+        /// <summary>
+        /// Maps a <see cref="SeverityNumber"/> to a <see cref="LogLevel"/>.
+        /// </summary>
+        /// <param name="severityNumber">The source severity number.</param>
+        /// <returns>The matching log level.</returns>
+        public static LogLevel SeverityNumberToLogLevel(SeverityNumber severityNumber)
+        {
+            switch (severityNumber)
+            {
+                case SeverityNumber.Unspecified:
+                    return LogLevel.None;
+                case SeverityNumber.Trace:
+                case SeverityNumber.Trace2:
+                case SeverityNumber.Trace3:
+                case SeverityNumber.Trace4:
+                    return LogLevel.Trace;
+                case SeverityNumber.Debug:
+                case SeverityNumber.Debug2:
+                case SeverityNumber.Debug3:
+                case SeverityNumber.Debug4:
+                    return LogLevel.Debug;
+                case SeverityNumber.Info:
+                case SeverityNumber.Info2:
+                case SeverityNumber.Info3:
+                case SeverityNumber.Info4:
+                    return LogLevel.Information;
+                case SeverityNumber.Warn:
+                case SeverityNumber.Warn2:
+                case SeverityNumber.Warn3:
+                case SeverityNumber.Warn4:
+                    return LogLevel.Warning;
+                case SeverityNumber.Error:
+                case SeverityNumber.Error2:
+                case SeverityNumber.Error3:
+                case SeverityNumber.Error4:
+                    return LogLevel.Error;
+                case SeverityNumber.Fatal:
+                case SeverityNumber.Fatal2:
+                case SeverityNumber.Fatal3:
+                case SeverityNumber.Fatal4:
+                    return LogLevel.Critical;
+                default:
+                    return LogLevel.None;
+            }
+        }
+
+        /// <summary>
+        /// Maps a <see cref="LogLevel"/> to a <see cref="SeverityNumber"/>.
+        /// </summary>
+        /// <param name="severityNumber">The source log level.</param>
+        /// <returns>The matching severity number.</returns>
+        public static SeverityNumber LogLevelToSeverityNumber(LogLevel logLevel)
+        {
+            switch (logLevel)
+            {
+                case LogLevel.Trace:
+                    return SeverityNumber.Trace;
+                case LogLevel.Debug:
+                    return SeverityNumber.Debug;
+                case LogLevel.Information:
+                    return SeverityNumber.Info;
+                case LogLevel.Warning:
+                    return SeverityNumber.Warn;
+                case LogLevel.Error:
+                    return SeverityNumber.Error;
+                case LogLevel.Critical:
+                    return SeverityNumber.Fatal;
+                case LogLevel.None:
+                    return SeverityNumber.Unspecified;
+                default:
+                    return SeverityNumber.Unspecified;
+            }
+        }
 
         /// <summary>
         /// Gets a string representation for the provide type.
@@ -253,12 +328,12 @@ namespace mqtt2otel.Helper
         /// <param name="input">The input that will be parsed.</param>
         /// <param name="loglevel">The parsed log level as an output parameter. Will be Information, if parsing was not successful.</param>
         /// <returns>A value indicating whether parsing was successful.</returns>
-        public static bool TryParseLogLevel(string input, out LogLevel loglevel)
+        public static bool TryParseLogLevel(string input, out SeverityNumber loglevel)
         {
             input = input.ToUpper();
             if (!TypeHelper.LogLevelMap.ContainsKey(input))
             {
-                loglevel = LogLevel.Information;
+                loglevel = SeverityNumber.Info;
                 return false;
             }
 

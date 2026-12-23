@@ -86,14 +86,14 @@ namespace mqtt2otel.ManifestExplorer
             appInfo.IsTestEnvironment = app.Configuration.GetValue<bool>("UseTestMode");
 
             // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
-            {
-                app.UseWebAssemblyDebugging();
-            }
-            else
-            {
+            //if (app.Environment.IsDevelopment())
+            //{
+            //    app.UseWebAssemblyDebugging();
+            //}
+            //else
+            //{
                 app.UseExceptionHandler("/Error");
-            }
+            //}
 
             app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
             app.UseAntiforgery();

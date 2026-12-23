@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using mqtt2otel.Interfaces;
+using mqtt2otel.OtelProvider;
 
 namespace mqtt2otel.Stores
 {
@@ -58,14 +59,14 @@ namespace mqtt2otel.Stores
         /// Stores a logger inside the store.
         /// </summary>
         /// <param name="key">The key that identifies the logger for furhter access.</param>
-        /// <param name="logger">The logger to be added.</param>
+        /// <param name="logBuffer">The log buffer used to export the log records.</param>
         /// <exception cref="Mqtt2OtelException">Thrown if the key allready exists.</exception>
-        public void StoreLogger(Guid key, ILogger logger)
+        public void StoreLogger(Guid key, OtelLogBuffer logBuffer)
         {
             if (this.store.ContainsKey(key))
                 throw new Mqtt2OtelException($"Cannot add logger with key {key} to store, as the key allready exists.");
 
-            this.store[key] = new OtelLogger(this.internalLogger, logger, payloadParser, payloadTransformation, embeddedExpressionParser);
+            this.store[key] = new OtelLogger(this.internalLogger, logBuffer, payloadParser, payloadTransformation, embeddedExpressionParser);
         }
 
         /// <summary>

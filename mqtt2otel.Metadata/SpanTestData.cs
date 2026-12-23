@@ -1,5 +1,5 @@
 ﻿using mqtt2otel.Helper;
-using mqtt2otel.Shared.Helper;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Shated;
 using OpenTelemetry.Metrics;
 using System;
@@ -20,7 +20,7 @@ namespace mqtt2otel.Metadata
         /// <summary>
         /// Gets the start time of the span in utc.
         /// </summary>
-        public DateTime StartUtc { get; set; } = DateTime.Now;
+        public DateTime StartUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>
         /// Gets the tags associated with the span.
@@ -30,7 +30,7 @@ namespace mqtt2otel.Metadata
         /// <summary>
         /// Gets the span duration.
         /// </summary>
-        public TimeSpan Duration { get; set; } = new();
+        public DateTime EndUtc { get; set; } = DateTime.UtcNow;
 
         /// <summary>
         /// Gets the trace id of the span.
@@ -80,33 +80,47 @@ namespace mqtt2otel.Metadata
         public SpanTestData() { }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="SpanTestData"/> class.
+        /// Creates a new list of <see cref="MetricTestData"/> from <see cref="IOtelExporter"/>s.
         /// </summary>
-        /// <param name="activity">The acrivity representing the expected result.</param>
-        /// <param name="connection">The open telemetry connection name.</param>
-        public SpanTestData(Activity activity, OtelServerConnectionInfo connection)
+        /// <param name="exporters">The exporters containing the expected result.</param>
+        public static List<SpanTestData> FromExporters(List<IOtelExporter> exporters)
         {
-            this.Connection = connection;
-            this.StartUtc = activity.StartTimeUtc;
-            this.Attributes = activity.TagObjects.Where(tag => !tag.Key.StartsWith(InternalAttributes.InternalAttributePrefix)).ToOtelAttributes();
-            this.Duration = activity.Duration;
-            this.TraceId = InternalAttributes.GetValueFromTags( activity.Tags, InternalAttributes.TraceId);
-            this.SpanId = InternalAttributes.GetValueFromTags(activity.Tags, InternalAttributes.SpanId);
-            this.ParentSpanId = activity.ParentSpanId.ToString();
-            this.Name = activity.OperationName;
-            this.Kind = activity.Kind.ToString();
-            this.Status = activity.Status.ToString();
-            
-            foreach (var evt in activity.Events)
+            var result = new List<SpanTestData>();
+
+            foreach (var exporter in exporters)
             {
-                this.Events.Add(new SpanEventTestData(evt));
+                foreach (var resource in exporter.Resources)
+                {
+                    foreach (var protoSpan in resource.Trace.Spans)
+                    {
+                        var newSpan = new SpanTestData();
+                        newSpan.Connection = exporter.Connection.ToConnectionInfo();
+                        newSpan.StartUtc = DateTimeHelper.UnixNanoToDateTimeOffset(protoSpan.StartTimeUnixNano).UtcDateTime;
+                        newSpan.Attributes = AttributeProtoHelper.ToOtelAttributes(protoSpan.Attributes);
+                        newSpan.EndUtc = DateTimeHelper.UnixNanoToDateTimeOffset(protoSpan.EndTimeUnixNano).UtcDateTime;
+                        newSpan.TraceId = ActivityTraceId.CreateFromBytes(protoSpan.TraceId.Span).ToHexString();
+                        newSpan.SpanId = ActivitySpanId.CreateFromBytes(protoSpan.SpanId.Span).ToHexString();
+                        if (protoSpan.ParentSpanId.Length > 0) newSpan.ParentSpanId = ActivitySpanId.CreateFromBytes(protoSpan.ParentSpanId.Span).ToHexString();
+                        newSpan.Name = protoSpan.Name;
+                        newSpan.Kind = protoSpan.Kind.ToString();
+                        newSpan.Status = protoSpan.Status.Code.ToString();
+
+                        foreach (var evt in protoSpan.Events)
+                        {
+                            newSpan.Events.Add(new SpanEventTestData(evt));
+                        }
+
+                        foreach (var link in protoSpan.Links)
+                        {
+                            newSpan.Links.Add(new SpanLinkTestData(link));
+                        }
+
+                        result.Add(newSpan);
+                    }
+                }
             }
 
-            foreach (var link in activity.Links)
-            {
-                this.Links.Add(new SpanLinkTestData(link));
-            }
+            return result;
         }
-
     }
 }

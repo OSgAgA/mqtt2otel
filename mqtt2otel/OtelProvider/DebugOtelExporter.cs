@@ -22,9 +22,19 @@ namespace mqtt2otel.OtelProvider
         public OtelServerConnection Connection { get; set; }
 
         /// <summary>
-        /// Holds all metrics that have should have been exported by the exporter.
+        /// Gets or sets all metrics that have should have been exported by the exporter.
         /// </summary>
         public HashSet<OtelMetricBuffer> ExportedMetrics { get; set; } = new HashSet<OtelMetricBuffer>();
+
+        /// <summary>
+        /// Gets or sets all exported spans.
+        /// </summary>
+        public List<OtelSpan> ExportedSpans { get; set; } = new();
+
+        /// <summary>
+        /// Gets or sets all exported log entries.
+        /// </summary>
+        public List<OtelLogBuffer> ExportedLogs { get; set; }= new();
 
         /// <summary>
         /// Initilalizes a new instance of the <see cref="DebugOtelExporter"/> class.
@@ -61,6 +71,27 @@ namespace mqtt2otel.OtelProvider
         public async Task ResourceMetricWasUpdated(OtelResourceBuffer resource, OtelMetricBuffer metric, DataPointAddedEventArgs args)
         {
             if (!this.ExportedMetrics.Contains(metric)) this.ExportedMetrics.Add(metric);
+        }
+
+        /// <summary>
+        /// Called when a trace, that is controlled by an associated resource was updated.
+        /// </summary>
+        /// <param name="resource">The resource, that controls the trace.</param>
+        /// <param name="trace">The trace that has been updated.</param>
+        /// <param name="args">The event args, containing further information about the update.</param>
+        public async Task ResourceTraceWasUpdated(OtelResourceBuffer resource, OtelTraceBuffer trace, SpanAddedEventArgs args)
+        {
+            this.ExportedSpans.Add(args.Span);
+        }
+
+        /// <summary>
+        /// Called when a log entry, that is controlled by an associated resource was updated.
+        /// </summary>
+        /// <param name="resource">The resource, that controls the log entry.</param>
+        /// <param name="logEntry">The log entry that has been updated.</param>
+        /// <param name="args">The event args, containing further information about the update.</param>
+        public async Task ResourceLogWasUpdated(OtelResourceBuffer resource, OtelLogBuffer logEntry, LogAddedEventArgs args)
+        {
         }
     }
 }

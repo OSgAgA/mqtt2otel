@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Stores;
 
 namespace mqtt2otel.Interfaces
@@ -32,8 +33,7 @@ namespace mqtt2otel.Interfaces
         /// Stores a logger inside the store.
         /// </summary>
         /// <param name="key">The key that identifies the logger for furhter access.</param>
-        /// <param name="logger">The logger to be added.</param>
-        /// <exception cref="Mqtt2OtelException">Thrown if the key allready exists.</exception>
-        void StoreLogger(Guid key, ILogger logger);
+        /// <param name="logBuffer">The log buffer used to export the log records.</param>
+        public void StoreLogger(Guid key, OtelLogBuffer logBuffer);
     }
 }

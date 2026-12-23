@@ -2,13 +2,9 @@
 
 # This stage is used when running from VS in fast mode (Default for Debug configuration)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER root
-RUN mkdir -p /etc/otelcol && chown $APP_UID /etc/otelcol
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080
-
-COPY --from=otel/opentelemetry-collector-contrib:0.164.0 /otelcol-contrib /usr/local/bin/otelcol-contrib
 
 # This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build

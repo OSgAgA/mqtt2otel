@@ -367,25 +367,6 @@ namespace mqtt2otel.Manifest
             {
                 var genericArg = propType.GetGenericArguments()[0];
 
-                // Handle otel attributes.
-                if (typeof(OtelAttribute).IsAssignableFrom(genericArg))
-                {
-                    var typedAttributeList = prop.GetValue(parent) as IEnumerable<object>;
-
-                    if (typedAttributeList == null) return;
-
-                    foreach (var item in typedAttributeList)
-                    {
-                        var child = item as OtelAttribute;
-                        if (child != null)
-                        {
-                            child.EnsureNotInternal();
-                        }
-                    }
-
-                    return;
-                }
-
                 // Handle inherited properties.
                 if (!typeof(NamedIdObject).IsAssignableFrom(genericArg)) return;
 

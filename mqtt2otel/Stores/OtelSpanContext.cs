@@ -29,12 +29,38 @@ namespace mqtt2otel.Stores
         /// <summary>
         /// Gets or sets the trace id.
         /// </summary>
-        public string TraceId { get; set; } = "1234";
+        public string? TraceId { get; set; } = default;
 
         /// <summary>
         /// Gets or sets the span id.
         /// </summary>
-        public string SpanId { get; set; } = "4321";
+        public string? SpanId { get; set; } = default;
+
+        /// <summary>
+        /// Gets or sets the trace id.
+        /// </summary>
+        public ActivityTraceId TraceIdAsBytes
+        {
+            get
+            {
+                if (this.TraceId == null) return default;
+
+                return ActivityTraceId.CreateFromString(this.TraceId);
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the span id.
+        /// </summary>
+        public ActivitySpanId SpanIdAsBytes
+        {
+            get
+            {
+                if (this.TraceId == null) return default;
+
+                return ActivitySpanId.CreateFromString(this.SpanId);
+            }
+        }
 
         /// <summary>
         /// Gets or sets the timespan for how long a span will be kept alive.

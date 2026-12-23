@@ -3,6 +3,7 @@ using Moq;
 using mqtt2otel.Helper;
 using mqtt2otel.Interfaces;
 using mqtt2otel.InternalMetrics;
+using mqtt2otel.Metadata;
 using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
 using mqtt2otel.Provider;
@@ -79,10 +80,9 @@ namespace mqtt2otel.Tests._30_SystemTests
                 await mqttCoordinator.ConnectAndSubscribe(manifest);
 
                 var internalLogger = new Mock<ILogger<OtelCoordinator>>();
-                var exportBuilder = new OtelTestExporterBuilder();
+                var exporterFactory = new DebugOtelExporterFactory();
 
-                using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
-                                                                 new OtelCollector(isActive: false), dateTimeProvider, new DebugOtelExporterFactory()))
+                using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), dateTimeProvider, exporterFactory))
                 {
                     otelCoordinator.Connect(manifest);
 
@@ -97,8 +97,9 @@ namespace mqtt2otel.Tests._30_SystemTests
                     Assert.True(completedTask == tcs.Task, "Callback was not triggered");
                 }
 
-                Assert.Single(exportBuilder.GetAllLogs());
-                var logEntry = exportBuilder.GetAllLogs().First().Value;
+                var logs = LogTestData.FromExporters(exporterFactory.Exporters);
+                Assert.Single(logs);
+                var logEntry = logs.First();
                 Assert.Equal("This is a simple log message.", logEntry.Body);
                 Assert.Equal(LogLevel.Warning, logEntry.LogLevel);
                 Assert.Equal(new DateTime(2026, 1, 31, 15, 42, 0), logEntry.Timestamp);

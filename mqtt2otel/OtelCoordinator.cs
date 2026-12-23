@@ -7,17 +7,16 @@ using mqtt2otel.InternalMetrics;
 using mqtt2otel.Manifest;
 using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
-using mqtt2otel.Shared.Helper;
 using mqtt2otel.Stores;
 using OpenTelemetry;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
 using System.Data;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using static OpenTelemetry.Proto.Trace.V1.Status.Types;
 
 namespace mqtt2otel
 {
@@ -27,39 +26,14 @@ namespace mqtt2otel
     public class OtelCoordinator : IOtelCoordinator
     {
         /// <summary>
-        /// Gets the logger factory map, that maps the otel connection name to the loggerFactory used for creating otel loggers.
-        /// </summary>
-        private Dictionary<string, ILoggerFactory> loggerFactoryMap = new();
-
-        /// <summary>
         /// The data stores used by the application to exchange data asynchronously.
         /// </summary>
         private IDataStores dataStores;
 
         /// <summary>
-        /// Ensures that the meter providers will not get garbage collected.
-        /// </summary>
-        private List<MeterProvider> meterProviders { get; set; } = new();
-
-        /// <summary>
-        /// Ensures that the tracer providers will not get garbage collected.
-        /// </summary>
-        private List<TracerProvider> tracerProviders { get; set; } = new();
-
-        /// <summary>
-        /// Maps a connection name to an activity source.
-        /// </summary>
-        private Dictionary<string, ActivitySource> activitySources { get; set; } = new();
-
-        /// <summary>
         /// The logger used for internal logging.
         /// </summary>
         private ILogger<OtelCoordinator> internalLogger;
-
-        /// <summary>
-        /// The exporter builder for creating open telemetry exporters.
-        /// </summary>
-        private IOtelExporterBuilder exporterBuilder;
 
         /// <summary>
         /// The meter for reporting internal metrics.
@@ -69,7 +43,7 @@ namespace mqtt2otel
         /// <summary>
         /// The factory used for creating new and accessing existing meters.
         /// </summary>
-        private OtelMeterFactory? otelMeterFactory = null;
+        private OtelResourceFactory? otelMeterFactory = null;
 
         /// <summary>
         /// The parser used for parsing expressions embedded in a subscription.
@@ -80,11 +54,6 @@ namespace mqtt2otel
         /// The global application settings.
         /// </summary>
         private ApplicationSettings settings;
-
-        /// <summary>
-        /// The open telemetry collector helper.
-        /// </summary>
-        private OtelCollector collector;
 
         /// <summary>
         /// The provider for getting date and time values.
@@ -100,22 +69,19 @@ namespace mqtt2otel
         /// Initializes a new instance of the <see cref="OtelCoordinator"/> class.
         /// </summary>
         /// <param name="internalLogger">The logger used for internal logging.</param>
-        /// <param name="exporterBuilder">The exporter builder for creating open telemetry exporters.</param>
         /// <param name="dataStores">The data stores used by the application to exchange data asynchronously.</param>
         /// <param name="meter">The meter for reporting internal metrics.</param>
         /// <param name="embeddedExpressionParser">The parser used for parsing expressions embedded in a subscription.</param>
-        /// <param name="collector">The open telemetry collector helper.</param>
-        public OtelCoordinator(ILogger<OtelCoordinator> internalLogger, IOtelExporterBuilder exporterBuilder, IDataStores dataStores, OtelInternalMeter meter, IEmbeddedExpressionParser embeddedExpressionParser,
-            ApplicationSettings settings, OtelCollector collector, IDateTimeProvider dateTimeProvider, IOtelExporterFactory exporterFactory)
+        /// <param name="exporterFactory">The exporter factory.</param>
+        public OtelCoordinator(ILogger<OtelCoordinator> internalLogger, IDataStores dataStores, OtelInternalMeter meter, IEmbeddedExpressionParser embeddedExpressionParser,
+            ApplicationSettings settings, IDateTimeProvider dateTimeProvider, IOtelExporterFactory exporterFactory)
         {
             this.otelMeter = meter;
             this.internalLogger = internalLogger;
-            this.exporterBuilder = exporterBuilder;
             this.dataStores = dataStores;
             this.dataStores.SignalStore.SignalCreator = this.CreateInstrument;
             this.embeddedExpressionParser = embeddedExpressionParser;
             this.settings = settings;
-            this.collector = collector;
             this.dateTimeProvider = dateTimeProvider;
             this.exporterFactory = exporterFactory;
         }
@@ -154,7 +120,6 @@ namespace mqtt2otel
             this.internalLogger.LogInformation("Otel logging initialization successful.");
 
             this.internalLogger.LogInformation("Initializing otel tracing...");
-            this.collector.CreateConfig(manifest.OtelConnections);
             this.InitializeTraces(manifest);
             this.internalLogger.LogInformation("Otel tracing initialization successful.");
         }
@@ -163,7 +128,7 @@ namespace mqtt2otel
         /// Creates open telemetry spans from the provided list. Spans must be valid when used in this list.
         /// </summary>
         /// <param name="spans">The spans that should be created.</param>
-        public void CreateSpans(List<OtelSpan> spans)
+        public async Task CreateSpans(List<OtelSpan> spans)
         {
             foreach (var span in spans)
             {
@@ -176,97 +141,51 @@ namespace mqtt2otel
                         continue;
                     }
 
-                    if (this.activitySources.TryGetValue(span.OtelConnection, out var source))
+                    var trace = this.otelMeterFactory!.GetOrCreateResource(span.OtelConnection, span.OtelScope).Trace;
+
+                    if (span.IsRetentionExceeded(this.dateTimeProvider.GetUtcNow()))
                     {
-                        if (span.IsRetentionExceeded(this.dateTimeProvider.GetUtcNow()))
+                        switch (span.RetentionStrategy)
                         {
-                            switch (span.RetentionStrategy)
-                            {
-                                case SpanRetentionStrategy.CompleteWithCurrentStatus:
-                                    break;
-                                case SpanRetentionStrategy.CompleteWithCurrentStatusAndEvent:
-                                    if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
-                                    break;
-                                case SpanRetentionStrategy.CompleteOk:
-                                    span.Status = ActivityStatusCode.Ok;
-                                    break;
-                                case SpanRetentionStrategy.CompleteOkWithEvent:
-                                    span.Status = ActivityStatusCode.Ok;
-                                    if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
-                                    break;
-                                case SpanRetentionStrategy.CompleteUnset:
-                                    span.Status = ActivityStatusCode.Unset;
-                                    break;
-                                case SpanRetentionStrategy.CompleteUnsetWithEvent:
-                                    span.Status = ActivityStatusCode.Unset;
-                                    if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
-                                    break;
-                                case SpanRetentionStrategy.CompleteError:
-                                    span.Status = ActivityStatusCode.Error;
-                                    break;
-                                case SpanRetentionStrategy.CompleteErrorWithEvent:
-                                    span.Status = ActivityStatusCode.Error;
-                                    if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
-                                    break;
-                                case SpanRetentionStrategy.Ignore:
-                                    continue;
-                                case SpanRetentionStrategy.ThrowError:
-                                    this.internalLogger.LogError("Span with id {SpanId} exceeded its retention time and is dropped.", span.Id);
-                                    break;
-                                case null:
-                                    break;
-                                default:
-                                    break;
-                            }
+                            case SpanRetentionStrategy.CompleteWithCurrentStatus:
+                                break;
+                            case SpanRetentionStrategy.CompleteWithCurrentStatusAndEvent:
+                                if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
+                                break;
+                            case SpanRetentionStrategy.CompleteOk:
+                                span.Status = StatusCode.Ok;
+                                break;
+                            case SpanRetentionStrategy.CompleteOkWithEvent:
+                                span.Status = StatusCode.Ok;
+                                if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
+                                break;
+                            case SpanRetentionStrategy.CompleteUnset:
+                                span.Status = StatusCode.Unset;
+                                break;
+                            case SpanRetentionStrategy.CompleteUnsetWithEvent:
+                                span.Status = StatusCode.Unset;
+                                if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
+                                break;
+                            case SpanRetentionStrategy.CompleteError:
+                                span.Status = StatusCode.Error;
+                                break;
+                            case SpanRetentionStrategy.CompleteErrorWithEvent:
+                                span.Status = StatusCode.Error;
+                                if (span.RetentionExceededEvent != null) span.Events.Add(span.RetentionExceededEvent);
+                                break;
+                            case SpanRetentionStrategy.Ignore:
+                                continue;
+                            case SpanRetentionStrategy.ThrowError:
+                                this.internalLogger.LogError("Span with id {SpanId} exceeded its retention time and is dropped.", span.Id);
+                                break;
+                            case null:
+                                break;
+                            default:
+                                break;
                         }
-
-                        List<ActivityLink> links = new List<ActivityLink>();
-                        foreach (var link in span.LinkTo)
-                        {
-                            if (link.Context != null)
-                            {
-                                links.Add(new ActivityLink(link.Context.ToActivityContext(), link.Attributes.ToActivityTagsCollection()));
-                            }
-                            else
-                            {
-                                this.internalLogger.LogError("Internal error: Span link was provided without a context. Skipping link creation.");
-                            }
-                        }
-
-                        span.Attributes.AddInternalAttribute(InternalAttributes.TraceId, span.Context.TraceId);
-                        span.Attributes.AddInternalAttribute(InternalAttributes.SpanId, span.Context.SpanId);
-
-                        var test = span.Attributes.ToKeyValuePairs();
-
-                        var previous = Activity.Current;
-                        Activity.Current = null;
-                        using var activity = source.StartActivity( name: span.Name, kind: span.Kind.Value, tags: span.Attributes.ToKeyValuePairs(), links: links, startTime: span.StartedAsDateTime.Value);
-                        Activity.Current = previous;
-
-                        if (activity == null)
-                        {
-                            this.internalLogger.LogError("Could not create activity for trace. StartActivitity returned null.");
-                            continue;
-                        }
-
-                        activity.ActivityTraceFlags = ActivityTraceFlags.None;
-
-                        if (span.ParentContext != null)
-                        {
-                            activity.SetParentId(span.ParentContext.Value.TraceId, span.ParentContext.Value.SpanId);
-                        }
-                        
-                        activity.SetStatus(span.Status.Value);
-
-                        foreach (var evt in span.Events)
-                        {
-                            activity.AddEvent(new ActivityEvent(evt.Name, evt.TimestampAsDateTime ?? DateTime.UtcNow, evt.Attributes.ToActivityTagsCollection()));
-                        }
-
-                        activity.SetEndTime(span.CompletedAsDateTime.Value);
-                        activity.ActivityTraceFlags = ActivityTraceFlags.Recorded;
-
                     }
+
+                    await trace.AddSpan(span);
                 }
                 catch (Exception ex)
                 {
@@ -276,23 +195,12 @@ namespace mqtt2otel
         }
 
         /// <summary>
-        /// Forces a flush for all meter providers.
-        /// </summary>
-        public void FlushMeters()
-        {
-            foreach (var meterProvider in this.meterProviders)
-            {
-                meterProvider.ForceFlush();
-            }
-        }
-
-        /// <summary>
         /// Initializes the otel meters based on the provided settings.
         /// </summary>
         /// <param name="manifest">The rules for creating meters.</param>
         private void InitializeMeters(Manifest.Manifest manifest)
         {
-            this.otelMeterFactory = new OtelMeterFactory(manifest.OtelScopes, settings, this.exporterFactory);
+            this.otelMeterFactory = new OtelResourceFactory(manifest.OtelScopes, settings, this.exporterFactory);
             this.otelMeterFactory.RegisterOtelConnections(manifest.OtelConnections);
 
             foreach (var processor in manifest.Processors)
@@ -314,37 +222,9 @@ namespace mqtt2otel
         {
             foreach (var otelConnection in manifest.OtelConnections)
             {
-                var resourceAttributes = new List<KeyValuePair<string, object>>()
-                {
-                    new KeyValuePair<string, object>(InternalAttributes.ExporterRoutingId, otelConnection.Slug)
-                };
-
-                var builder = Sdk.CreateTracerProviderBuilder()
-                    .SetResourceBuilder(
-                            ResourceBuilder.CreateDefault()
-                            .AddService(otelConnection.ServiceName, serviceNamespace: otelConnection.ServiceNamespace, serviceVersion: otelConnection.ServiceVersion)
-                            .AddAttributes(resourceAttributes));
-
-                var connection = new OtelServerConnection()
-                {
-                    Endpoint = new OtelServerEndpoint()
-                    {
-                        Address = "http://localhost:4317"
-                    },
-                    OtlpExportProtocol = OtlpExportProtocol.Grpc,
-                    ExportProcessorType = ExportProcessorType.Simple
-                };
-
-                this.exporterBuilder.AddToTracerProviderBuilder(builder, connection);
-
-                var source = new ActivitySource($"mqtt2otel.{otelConnection.Slug}");
-                builder.SetSampler(new AlwaysOnSampler()); // Needed otherwise root spans are dropped.
-                builder.AddSource(source.Name);
-                this.activitySources[otelConnection.Name] = source;
-
-                var provider = builder.Build();
-
-                this.tracerProviders.Add(provider);
+                var traceBuffer = new OtelTraceBuffer(maxSpans: 1_000_000);
+                var resource = this.otelMeterFactory!.GetOrCreateResource(otelConnection.Name, otelScope: null);
+                resource.SetTraceBuffer(traceBuffer);
             }
         }
 
@@ -376,50 +256,21 @@ namespace mqtt2otel
         /// <exception cref="Exception">Thrown if no otel server endpoint is defined.</exception>
         private void InitializeLogging(Manifest.Manifest manifest)
         {
-            // Create log factories for each connection
             foreach (var otelConnection in manifest.OtelConnections)
             {
-                var resourceAttributes = new List<KeyValuePair<string, object>>()
-                {
-                    new KeyValuePair<string, object>(InternalAttributes.ExporterRoutingId, otelConnection.Slug)
-                };
-
-                this.loggerFactoryMap[otelConnection.Name] = Microsoft.Extensions.Logging.LoggerFactory.Create(builder =>
-                {
-                    builder.SetMinimumLevel(otelConnection.MinimumLogLevel);
-                    builder.AddOpenTelemetry(options =>
-                    {
-                        options.SetResourceBuilder(
-                            ResourceBuilder.CreateDefault()
-                            .AddService(otelConnection.ServiceName, serviceNamespace: otelConnection.ServiceNamespace, serviceVersion: otelConnection.ServiceVersion)
-                            .AddAttributes(resourceAttributes))
-                            .IncludeScopes = true;
-                        options.AddProcessor(new TimestampOverrideProcessor(this.otelMeter));
-
-                        var connection = new OtelServerConnection()
-                        {
-                            Endpoint = new OtelServerEndpoint()
-                            {
-                                Address = "http://localhost:4317"
-                            },
-                            OtlpExportProtocol = OtlpExportProtocol.Grpc,
-                            ExportProcessorType = ExportProcessorType.Simple
-                        };
-
-                        this.exporterBuilder.AddToLoggerOptions(options, connection);
-                    });
-                });
+                var loggingBuffer = new OtelLogBuffer(TypeHelper.LogLevelToSeverityNumber(otelConnection.MinimumLogLevel), maxRecords: 100_000);
+                var resource = this.otelMeterFactory!.GetOrCreateResource(otelConnection.Name, otelScope: null);
+                resource.SetLogBuffer(loggingBuffer);
             }
 
-            // Prrocess logging rules
             foreach (var processor in manifest.Processors)
             {
                 foreach (var otelLoggingRule in processor.Otel.Logs)
                 {
                     if (otelLoggingRule.OtelConnection == null) throw new Exception($"Internal error: {nameof(otelLoggingRule.OtelConnection)} must not be null for logging rule: {otelLoggingRule.Name}");
 
-                    var logger = this.loggerFactoryMap[otelLoggingRule.OtelConnection].CreateLogger(otelLoggingRule.CategoryName);
-                    this.dataStores.LoggerStore.StoreLogger(otelLoggingRule.InternalId, logger);
+                    var resource = this.otelMeterFactory!.GetOrCreateResource(otelLoggingRule.OtelConnection, otelScope: null);
+                    this.dataStores.LoggerStore.StoreLogger(otelLoggingRule.InternalId, resource.Logging);
                 }
             }
         }
@@ -431,7 +282,7 @@ namespace mqtt2otel
         /// <param name="measurement">The measurement containing the value.</param>
         /// <param name="context">The parsing context.</param>
         /// <param name="resource">The resource where this meter should be added to.</param>
-         private void CreateMeter<T>(OtelMeasurement measurement, ParsingContext context, OtelResourceBuffer resource) where T : struct
+        private async Task CreateMeter<T>(OtelMeasurement measurement, ParsingContext context, OtelResourceBuffer resource) where T : struct
         {
             var metric = new OtelMetric<T>(
                     default(T),
@@ -453,7 +304,7 @@ namespace mqtt2otel
                 meter = resource.AddMetric(new OtelMetricBuffer(measurement.Name, metric.Description, metric.Unit, measurement.Attributes, measurement.Instrument, measurement.SignalDataType));
             }
 
-            this.dataStores.SignalStore.RegisterCallback(measurement, (timestamp) => this.RecordAttributedValue<T>(measurement, (value, attributes) => meter.AddDatapoint(timestamp ?? DateTime.UtcNow, value, attributes.ToOtelAttributes())));
+            this.dataStores.SignalStore.RegisterCallback(measurement, (timestamp) => this.RecordAttributedValue<T>(measurement, async (value, attributes) => await meter.AddDatapoint(timestamp ?? DateTime.UtcNow, value, attributes.ToOtelAttributes())));
         }
 
         /// <summary>
@@ -479,22 +330,6 @@ namespace mqtt2otel
             this.otelMeter.Connections.Record(0);
 
             if (this.otelMeterFactory != null) this.otelMeterFactory.DisposeMeters();
-
-            foreach (var tracerProvider in this.tracerProviders)
-            {
-                tracerProvider.ForceFlush();
-                tracerProvider.Dispose();
-            }
-
-            foreach (var meterProvider in this.meterProviders)
-            {
-                meterProvider.Dispose();
-            }
-
-            foreach (var loggerFactory in this.loggerFactoryMap.Values)
-            {
-                loggerFactory.Dispose();
-            }
 
             this.dataStores.LoggerStore.DeleteStore();
         }

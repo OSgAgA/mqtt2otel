@@ -56,9 +56,58 @@
       "State": {
         "Spans": [
           {
-            "Created": "2026-11-24T15:08:29.1465464+01:00",
+            "Created": "2026-12-22T15:23:56.833372Z",
             "Context": null,
             "ParentContext": null,
+            "TopicAttributes": "factory/line/device-id/_",
+            "CreateAttributesFromUserProperties": null,
+            "Id": "Shutdown Device_1234",
+            "Parent": null,
+            "EndOnCount": "",
+            "EndOnCountAsInt": null,
+            "EndCounter": 0,
+            "Started": "2026-12-22T15:23:56.8333720Z",
+            "Completed": "",
+            "StartedAsDateTime": "2026-12-22T15:23:56.833372Z",
+            "CompletedAsDateTime": null,
+            "LinkTo": [],
+            "Events": [],
+            "Kind": 0,
+            "Status": 0,
+            "RetentionInSeconds": 3600,
+            "RetentionStrategy": 7,
+            "RetentionExceededEvent": {
+              "SpanId": "",
+              "TopicAttributes": null,
+              "CreateAttributesFromUserProperties": true,
+              "Timestamp": null,
+              "TimestampAsDateTime": null,
+              "IsActive": true,
+              "OtelConnection": "default-connection",
+              "OtelScope": null,
+              "LogMessageDetails": true,
+              "AllowRuleDeactivation": true,
+              "AllowRuleDeactivationByTopic": true,
+              "AllowRuleDeactivationByItem": true,
+              "BlockedTopicLimit": 3,
+              "Attributes": [],
+              "Slug": "span_retention_time_expired_6b81d70a",
+              "InternalId": "626d36d8-df88-4bbf-8b3e-be974188bf06",
+              "Name": "Span retention time expired.",
+              "Description": "",
+              "ImportFrom": null
+            },
+            "WaitForLateSpanEventsInS": 0,
+            "Timestamp": null,
+            "TimestampAsDateTime": null,
+            "IsActive": true,
+            "OtelConnection": "default-connection",
+            "OtelScope": null,
+            "LogMessageDetails": null,
+            "AllowRuleDeactivation": null,
+            "AllowRuleDeactivationByTopic": null,
+            "AllowRuleDeactivationByItem": null,
+            "BlockedTopicLimit": null,
             "Attributes": [
               {
                 "Key": "factory",
@@ -76,56 +125,8 @@
                 "IsInternal": false
               }
             ],
-            "TopicAttributes": "factory/line/device-id/_",
-            "CreateAttributesFromUserProperties": null,
-            "Id": "Shutdown Device_1234",
-            "Parent": null,
-            "EndOnCount": null,
-            "EndCounter": 0,
-            "Started": "2026-11-24T14:08:29.1403285Z",
-            "Completed": "",
-            "StartedAsDateTime": "2026-11-24T14:08:29.1403285Z",
-            "CompletedAsDateTime": null,
-            "LinkTo": [],
-            "Events": [],
-            "Kind": 0,
-            "Status": 0,
-            "RetentionInSeconds": 3600,
-            "RetentionStrategy": 7,
-            "RetentionExceededEvent": {
-              "SpanId": "",
-              "TopicAttributes": null,
-              "CreateAttributesFromUserProperties": true,
-              "Timestamp": null,
-              "TimestampAsDateTime": "2026-11-24T14:08:29.1465803Z",
-              "Attributes": [],
-              "IsActive": true,
-              "OtelConnection": "default-connection",
-              "OtelScope": null,
-              "LogMessageDetails": true,
-              "AllowRuleDeactivation": true,
-              "AllowRuleDeactivationByTopic": true,
-              "AllowRuleDeactivationByItem": true,
-              "BlockedTopicLimit": 3,
-              "Slug": "span_retention_time_expired_6b81d70a",
-              "InternalId": "2513b6a9-41bb-43be-a888-1d82309dd6ed",
-              "Name": "Span retention time expired.",
-              "Description": "",
-              "ImportFrom": null
-            },
-            "WaitForLateSpanEventsInS": 0,
-            "IsCompleted": false,
-            "IsRetentionExceeded": false,
-            "IsActive": true,
-            "OtelConnection": "default-connection",
-            "OtelScope": null,
-            "LogMessageDetails": null,
-            "AllowRuleDeactivation": null,
-            "AllowRuleDeactivationByTopic": null,
-            "AllowRuleDeactivationByItem": null,
-            "BlockedTopicLimit": null,
             "Slug": "shutting_down_devices_5cca1032",
-            "InternalId": "f7bd9711-010a-4195-982d-39264d8a33b5",
+            "InternalId": "b3aa0e8f-6571-4e5e-837f-62dfe555f84b",
             "Name": "Shutting down devices",
             "Description": "",
             "ImportFrom": null
@@ -137,9 +138,10 @@
             "Sent": null,
             "TraceId": "dc60fcb9f59f80b41180ada8aaa3de36",
             "SpanId": "8ad9cd275e9262b9",
+            "TraceIdAsBytes": {},
+            "SpanIdAsBytes": {},
             "RetentionInSeconds": 3600,
-            "Created": "2026-11-24T14:08:29.1465999Z",
-            "IsExpired": false
+            "Created": "2026-12-22T15:23:56.8342474Z"
           }
         ],
         "TraceIdProviderState": {
@@ -155,7 +157,7 @@
               "Transform": null,
               "Variables": [],
               "Slug": "x_e3b0c442",
-              "InternalId": "54d9d45b-5c12-4a1c-a05f-cdf51ab45422",
+              "InternalId": "d80651ab-efbd-441b-bdf4-f0816190fa9c",
               "Name": "",
               "Description": "",
               "ImportFrom": null
@@ -175,8 +177,7 @@
                 "TopicAttributes": null,
                 "CreateAttributesFromUserProperties": true,
                 "Timestamp": null,
-                "TimestampAsDateTime": "2026-11-24T14:08:29.1466178Z",
-                "Attributes": [],
+                "TimestampAsDateTime": null,
                 "IsActive": true,
                 "OtelConnection": "default-connection",
                 "OtelScope": null,
@@ -185,8 +186,9 @@
                 "AllowRuleDeactivationByTopic": true,
                 "AllowRuleDeactivationByItem": true,
                 "BlockedTopicLimit": 3,
+                "Attributes": [],
                 "Slug": "span_retention_time_expired_6b81d70a",
-                "InternalId": "16cdebd5-d456-48d9-a633-d09af2ee9e3d",
+                "InternalId": "b90014c4-54fe-46fb-8fd4-dcbddf9bdeea",
                 "Name": "Span retention time expired.",
                 "Description": "",
                 "ImportFrom": null
@@ -195,6 +197,16 @@
               "Otel": {
                 "Attributes": [],
                 "TopicAttributes": null,
+                "PreparedSubscription": {
+                  "IsActive": false,
+                  "TimeoutInS": 5,
+                  "MaxMessageCount": 100,
+                  "Slug": "x_e3b0c442",
+                  "InternalId": "643a4056-ebbb-4fa2-a5e0-eb8ed392b3cb",
+                  "Name": "",
+                  "Description": "",
+                  "ImportFrom": null
+                },
                 "CreateAttributesFromUserProperties": true,
                 "Metrics": [],
                 "Logs": [],
@@ -203,15 +215,15 @@
                     "CreateSpans": [],
                     "EndSpans": [
                       {
-                        "Created": "2026-11-24T15:08:29.146627+01:00",
+                        "Created": "2026-12-22T15:23:56.7761533Z",
                         "Context": null,
                         "ParentContext": null,
-                        "Attributes": [],
                         "TopicAttributes": null,
                         "CreateAttributesFromUserProperties": false,
                         "Id": "Shutdown $(TopicPath(\u0027[2]\u0027))",
                         "Parent": null,
                         "EndOnCount": "2",
+                        "EndOnCountAsInt": 2,
                         "EndCounter": 0,
                         "Started": null,
                         "Completed": null,
@@ -228,8 +240,7 @@
                           "TopicAttributes": null,
                           "CreateAttributesFromUserProperties": true,
                           "Timestamp": null,
-                          "TimestampAsDateTime": "2026-11-24T14:08:29.1466292Z",
-                          "Attributes": [],
+                          "TimestampAsDateTime": null,
                           "IsActive": true,
                           "OtelConnection": "default-connection",
                           "OtelScope": null,
@@ -238,15 +249,16 @@
                           "AllowRuleDeactivationByTopic": true,
                           "AllowRuleDeactivationByItem": true,
                           "BlockedTopicLimit": 3,
+                          "Attributes": [],
                           "Slug": "span_retention_time_expired_6b81d70a",
-                          "InternalId": "1faf05e1-32a7-4643-aaec-8f6ce40cdb81",
+                          "InternalId": "07b17d03-84d5-4eee-8023-077031d2f5fa",
                           "Name": "Span retention time expired.",
                           "Description": "",
                           "ImportFrom": null
                         },
                         "WaitForLateSpanEventsInS": 0,
-                        "IsCompleted": false,
-                        "IsRetentionExceeded": false,
+                        "Timestamp": null,
+                        "TimestampAsDateTime": null,
                         "IsActive": true,
                         "OtelConnection": "default-connection",
                         "OtelScope": null,
@@ -255,8 +267,9 @@
                         "AllowRuleDeactivationByTopic": true,
                         "AllowRuleDeactivationByItem": true,
                         "BlockedTopicLimit": 3,
+                        "Attributes": [],
                         "Slug": "x_e3b0c442",
-                        "InternalId": "2800d304-a581-4328-8fa5-140519a787da",
+                        "InternalId": "61afd424-f9ae-4a71-9dbe-bd9f1b6a6a43",
                         "Name": "",
                         "Description": "",
                         "ImportFrom": null
@@ -268,8 +281,7 @@
                         "TopicAttributes": null,
                         "CreateAttributesFromUserProperties": true,
                         "Timestamp": null,
-                        "TimestampAsDateTime": "2026-11-24T14:08:29.1466326Z",
-                        "Attributes": [],
+                        "TimestampAsDateTime": null,
                         "IsActive": true,
                         "OtelConnection": "default-connection",
                         "OtelScope": null,
@@ -278,8 +290,9 @@
                         "AllowRuleDeactivationByTopic": true,
                         "AllowRuleDeactivationByItem": true,
                         "BlockedTopicLimit": 3,
+                        "Attributes": [],
                         "Slug": "device_userproperty_device-id_reported_shutdown_71d4e806",
-                        "InternalId": "7114d06b-8297-4dd9-bdc9-0d7ddb257db8",
+                        "InternalId": "e917b957-517c-4376-a556-d322f95badea",
                         "Name": "Device $(UserProperty(\u0027device-id\u0027)) reported shutdown.",
                         "Description": "",
                         "ImportFrom": null
@@ -293,8 +306,7 @@
                       "TopicAttributes": null,
                       "CreateAttributesFromUserProperties": true,
                       "Timestamp": null,
-                      "TimestampAsDateTime": "2026-11-24T14:08:29.1466367Z",
-                      "Attributes": [],
+                      "TimestampAsDateTime": null,
                       "IsActive": true,
                       "OtelConnection": "default-connection",
                       "OtelScope": null,
@@ -303,16 +315,18 @@
                       "AllowRuleDeactivationByTopic": true,
                       "AllowRuleDeactivationByItem": true,
                       "BlockedTopicLimit": 3,
+                      "Attributes": [],
                       "Slug": "span_retention_time_expired_6b81d70a",
-                      "InternalId": "a3892ef4-7fa9-433c-a18f-5dadf9bd97bd",
+                      "InternalId": "bf0f1106-f726-414c-be53-100ecc27317c",
                       "Name": "Span retention time expired.",
                       "Description": "",
                       "ImportFrom": null
                     },
                     "WaitForLateSpanEventsInS": 0,
                     "TopicAttributes": null,
-                    "Attributes": [],
                     "CreateAttributesFromUserProperties": true,
+                    "Timestamp": null,
+                    "TimestampAsDateTime": null,
                     "IsActive": true,
                     "OtelConnection": "default-connection",
                     "OtelScope": null,
@@ -321,8 +335,9 @@
                     "AllowRuleDeactivationByTopic": true,
                     "AllowRuleDeactivationByItem": true,
                     "BlockedTopicLimit": 3,
+                    "Attributes": [],
                     "Slug": "x_e3b0c442",
-                    "InternalId": "7809da64-4516-48b9-9aed-24a30b4f1bd2",
+                    "InternalId": "25533c06-14b4-474d-9d3c-061b965e6b47",
                     "Name": "",
                     "Description": "",
                     "ImportFrom": null
@@ -336,8 +351,7 @@
                   "TopicAttributes": null,
                   "CreateAttributesFromUserProperties": true,
                   "Timestamp": null,
-                  "TimestampAsDateTime": "2026-11-24T14:08:29.1466427Z",
-                  "Attributes": [],
+                  "TimestampAsDateTime": null,
                   "IsActive": true,
                   "OtelConnection": "default-connection",
                   "OtelScope": null,
@@ -346,8 +360,9 @@
                   "AllowRuleDeactivationByTopic": true,
                   "AllowRuleDeactivationByItem": true,
                   "BlockedTopicLimit": 3,
+                  "Attributes": [],
                   "Slug": "span_retention_time_expired_6b81d70a",
-                  "InternalId": "fc9734a7-1d24-47e5-b1d4-d03d5446d768",
+                  "InternalId": "61ac795f-298e-449f-ac8e-a61f265c5812",
                   "Name": "Span retention time expired.",
                   "Description": "",
                   "ImportFrom": null
@@ -361,7 +376,7 @@
                 "AllowRuleDeactivationByItem": true,
                 "BlockedTopicLimit": 3,
                 "Slug": "x_e3b0c442",
-                "InternalId": "bc647492-8184-41e8-9d16-4c7e8439c497",
+                "InternalId": "536d0868-78bb-4605-85f1-1433af07e654",
                 "Name": "",
                 "Description": "",
                 "ImportFrom": null
@@ -376,7 +391,7 @@
                     "Transform": null,
                     "Variables": [],
                     "Slug": "x_e3b0c442",
-                    "InternalId": "e50c53c9-6649-47f1-912a-8113a6326479",
+                    "InternalId": "eb1c3e68-fbd5-436e-9b9b-306250f56ade",
                     "Name": "",
                     "Description": "",
                     "ImportFrom": null
@@ -385,7 +400,7 @@
                 "SubscriptionGroups": [],
                 "BrokerConnection": null,
                 "Slug": "x_e3b0c442",
-                "InternalId": "de919dd4-0ea2-4d34-a523-b56789431cc4",
+                "InternalId": "846a7fce-5da2-40b9-a704-e597e0d485cf",
                 "Name": "",
                 "Description": "",
                 "ImportFrom": null
@@ -393,16 +408,14 @@
               "OtelConnection": "default-connection",
               "OtelScope": null,
               "Slug": "x_e3b0c442",
-              "InternalId": "1b521fe2-cdea-458b-9751-fc7de54e93e2",
+              "InternalId": "644b1524-d32b-4ca4-be8d-d8ff4382968b",
               "Name": "",
               "Description": "",
               "ImportFrom": null
             },
             "TimeoutInSeconds": 2,
-            "MaxCount": 2147483647,
-            "Count": 0,
             "SubscriptionId": 2,
-            "IsActive": true
+            "ConnectionName": ""
           }
         ]
       }
@@ -414,51 +427,28 @@
       "State": {
         "Spans": [
           {
-            "Created": "2026-11-24T15:08:29.2633667+01:00",
+            "Created": "2026-12-22T15:23:56.833372Z",
             "Context": null,
             "ParentContext": null,
-            "Attributes": [
-              {
-                "Key": "factory",
-                "Value": "Factory-A",
-                "IsInternal": false
-              },
-              {
-                "Key": "line",
-                "Value": "ProductionLine-01",
-                "IsInternal": false
-              },
-              {
-                "Key": "device-id",
-                "Value": "Device_1234",
-                "IsInternal": false
-              }
-            ],
             "TopicAttributes": "factory/line/device-id/_",
             "CreateAttributesFromUserProperties": null,
             "Id": "Shutdown Device_1234",
             "Parent": null,
             "EndOnCount": "2",
+            "EndOnCountAsInt": 2,
             "EndCounter": 1,
-            "Started": "2026-11-24T14:08:29.1403285Z",
-            "Completed": "2026-11-24T14:08:29.2588390Z",
-            "StartedAsDateTime": "2026-11-24T14:08:29.1403285Z",
-            "CompletedAsDateTime": "2026-11-24T14:08:29.258839Z",
+            "Started": "2026-12-22T15:23:56.8333720Z",
+            "Completed": "2026-12-22T15:23:56.9235554Z",
+            "StartedAsDateTime": "2026-12-22T15:23:56.833372Z",
+            "CompletedAsDateTime": "2026-12-22T15:23:56.9235554Z",
             "LinkTo": [],
             "Events": [
               {
                 "SpanId": "Shutdown Device_1234",
                 "TopicAttributes": null,
                 "CreateAttributesFromUserProperties": true,
-                "Timestamp": "2026-11-24T14:08:29.2587058Z",
-                "TimestampAsDateTime": "2026-11-24T14:08:29.2587058Z",
-                "Attributes": [
-                  {
-                    "Key": "device-id",
-                    "Value": "987",
-                    "IsInternal": false
-                  }
-                ],
+                "Timestamp": "2026-12-22T15:23:56.9235554Z",
+                "TimestampAsDateTime": "2026-12-22T15:23:56.9235554Z",
                 "IsActive": true,
                 "OtelConnection": "default-connection",
                 "OtelScope": null,
@@ -467,8 +457,15 @@
                 "AllowRuleDeactivationByTopic": true,
                 "AllowRuleDeactivationByItem": true,
                 "BlockedTopicLimit": 3,
+                "Attributes": [
+                  {
+                    "Key": "device-id",
+                    "Value": "987",
+                    "IsInternal": false
+                  }
+                ],
                 "Slug": "device_987_reported_shutdown_ed9cf389",
-                "InternalId": "4bf020e3-64c9-4c68-89f4-939a41fc0d83",
+                "InternalId": "ca53d3c0-1d97-4cc1-b834-c84976e8a3c9",
                 "Name": "Device 987 reported shutdown.",
                 "Description": "",
                 "ImportFrom": null
@@ -483,8 +480,7 @@
               "TopicAttributes": null,
               "CreateAttributesFromUserProperties": true,
               "Timestamp": null,
-              "TimestampAsDateTime": "2026-11-24T14:08:29.2634573Z",
-              "Attributes": [],
+              "TimestampAsDateTime": null,
               "IsActive": true,
               "OtelConnection": "default-connection",
               "OtelScope": null,
@@ -493,15 +489,16 @@
               "AllowRuleDeactivationByTopic": true,
               "AllowRuleDeactivationByItem": true,
               "BlockedTopicLimit": 3,
+              "Attributes": [],
               "Slug": "span_retention_time_expired_6b81d70a",
-              "InternalId": "3ac4fa7a-786d-4b04-bffb-b325a2db6907",
+              "InternalId": "08f5ff52-ecf9-4e0e-994c-dc14a0dcedb1",
               "Name": "Span retention time expired.",
               "Description": "",
               "ImportFrom": null
             },
             "WaitForLateSpanEventsInS": 0,
-            "IsCompleted": false,
-            "IsRetentionExceeded": false,
+            "Timestamp": null,
+            "TimestampAsDateTime": null,
             "IsActive": true,
             "OtelConnection": "default-connection",
             "OtelScope": null,
@@ -510,8 +507,25 @@
             "AllowRuleDeactivationByTopic": null,
             "AllowRuleDeactivationByItem": null,
             "BlockedTopicLimit": null,
+            "Attributes": [
+              {
+                "Key": "factory",
+                "Value": "Factory-A",
+                "IsInternal": false
+              },
+              {
+                "Key": "line",
+                "Value": "ProductionLine-01",
+                "IsInternal": false
+              },
+              {
+                "Key": "device-id",
+                "Value": "Device_1234",
+                "IsInternal": false
+              }
+            ],
             "Slug": "shutting_down_devices_5cca1032",
-            "InternalId": "5388794b-71b1-4fc2-be0a-c5464743f250",
+            "InternalId": "db7d757c-e18f-4838-9538-b9ac48f3f86a",
             "Name": "Shutting down devices",
             "Description": "",
             "ImportFrom": null
@@ -523,9 +537,10 @@
             "Sent": null,
             "TraceId": "dc60fcb9f59f80b41180ada8aaa3de36",
             "SpanId": "8ad9cd275e9262b9",
+            "TraceIdAsBytes": {},
+            "SpanIdAsBytes": {},
             "RetentionInSeconds": 3600,
-            "Created": "2026-11-24T14:08:29.2634724Z",
-            "IsExpired": false
+            "Created": "2026-12-22T15:23:56.8342474Z"
           }
         ],
         "TraceIdProviderState": {
@@ -541,7 +556,7 @@
               "Transform": null,
               "Variables": [],
               "Slug": "x_e3b0c442",
-              "InternalId": "235a390a-aa1e-49f5-b470-34fb2e4c3ec0",
+              "InternalId": "9c0bdb18-6e4e-4f0a-b0e9-004181e545ba",
               "Name": "",
               "Description": "",
               "ImportFrom": null
@@ -561,8 +576,7 @@
                 "TopicAttributes": null,
                 "CreateAttributesFromUserProperties": true,
                 "Timestamp": null,
-                "TimestampAsDateTime": "2026-11-24T14:08:29.2635073Z",
-                "Attributes": [],
+                "TimestampAsDateTime": null,
                 "IsActive": true,
                 "OtelConnection": "default-connection",
                 "OtelScope": null,
@@ -571,8 +585,9 @@
                 "AllowRuleDeactivationByTopic": true,
                 "AllowRuleDeactivationByItem": true,
                 "BlockedTopicLimit": 3,
+                "Attributes": [],
                 "Slug": "span_retention_time_expired_6b81d70a",
-                "InternalId": "da7f5d57-89d3-4465-97e4-f01a3bac5144",
+                "InternalId": "cf2a8f9e-fc3d-4a07-9d65-b95aac09d088",
                 "Name": "Span retention time expired.",
                 "Description": "",
                 "ImportFrom": null
@@ -581,6 +596,16 @@
               "Otel": {
                 "Attributes": [],
                 "TopicAttributes": null,
+                "PreparedSubscription": {
+                  "IsActive": false,
+                  "TimeoutInS": 5,
+                  "MaxMessageCount": 100,
+                  "Slug": "x_e3b0c442",
+                  "InternalId": "4eff5235-dac3-4ce1-97d3-d49010a29eb9",
+                  "Name": "",
+                  "Description": "",
+                  "ImportFrom": null
+                },
                 "CreateAttributesFromUserProperties": true,
                 "Metrics": [],
                 "Logs": [],
@@ -589,15 +614,15 @@
                     "CreateSpans": [],
                     "EndSpans": [
                       {
-                        "Created": "2026-11-24T15:08:29.2635214+01:00",
+                        "Created": "2026-12-22T15:23:56.7761533Z",
                         "Context": null,
                         "ParentContext": null,
-                        "Attributes": [],
                         "TopicAttributes": null,
                         "CreateAttributesFromUserProperties": false,
                         "Id": "Shutdown $(TopicPath(\u0027[2]\u0027))",
                         "Parent": null,
                         "EndOnCount": "2",
+                        "EndOnCountAsInt": 2,
                         "EndCounter": 0,
                         "Started": null,
                         "Completed": null,
@@ -614,8 +639,7 @@
                           "TopicAttributes": null,
                           "CreateAttributesFromUserProperties": true,
                           "Timestamp": null,
-                          "TimestampAsDateTime": "2026-11-24T14:08:29.2635268Z",
-                          "Attributes": [],
+                          "TimestampAsDateTime": null,
                           "IsActive": true,
                           "OtelConnection": "default-connection",
                           "OtelScope": null,
@@ -624,15 +648,16 @@
                           "AllowRuleDeactivationByTopic": true,
                           "AllowRuleDeactivationByItem": true,
                           "BlockedTopicLimit": 3,
+                          "Attributes": [],
                           "Slug": "span_retention_time_expired_6b81d70a",
-                          "InternalId": "6f07a9ec-ade6-4988-96d9-fef2f4ce671d",
+                          "InternalId": "99231564-3ce5-46bf-aaf1-9b3ef041d04a",
                           "Name": "Span retention time expired.",
                           "Description": "",
                           "ImportFrom": null
                         },
                         "WaitForLateSpanEventsInS": 0,
-                        "IsCompleted": false,
-                        "IsRetentionExceeded": false,
+                        "Timestamp": null,
+                        "TimestampAsDateTime": null,
                         "IsActive": true,
                         "OtelConnection": "default-connection",
                         "OtelScope": null,
@@ -641,8 +666,9 @@
                         "AllowRuleDeactivationByTopic": true,
                         "AllowRuleDeactivationByItem": true,
                         "BlockedTopicLimit": 3,
+                        "Attributes": [],
                         "Slug": "x_e3b0c442",
-                        "InternalId": "13bf1427-103c-436b-911a-06bca21a0b99",
+                        "InternalId": "99a11933-bc36-4bd4-a729-59190c3bda4b",
                         "Name": "",
                         "Description": "",
                         "ImportFrom": null
@@ -654,8 +680,7 @@
                         "TopicAttributes": null,
                         "CreateAttributesFromUserProperties": true,
                         "Timestamp": null,
-                        "TimestampAsDateTime": "2026-11-24T14:08:29.2635422Z",
-                        "Attributes": [],
+                        "TimestampAsDateTime": null,
                         "IsActive": true,
                         "OtelConnection": "default-connection",
                         "OtelScope": null,
@@ -664,8 +689,9 @@
                         "AllowRuleDeactivationByTopic": true,
                         "AllowRuleDeactivationByItem": true,
                         "BlockedTopicLimit": 3,
+                        "Attributes": [],
                         "Slug": "device_userproperty_device-id_reported_shutdown_71d4e806",
-                        "InternalId": "40dd9a91-e219-4961-818a-243b24bc7073",
+                        "InternalId": "a1321601-33db-40c3-bbe5-0a7cbf20152b",
                         "Name": "Device $(UserProperty(\u0027device-id\u0027)) reported shutdown.",
                         "Description": "",
                         "ImportFrom": null
@@ -679,8 +705,7 @@
                       "TopicAttributes": null,
                       "CreateAttributesFromUserProperties": true,
                       "Timestamp": null,
-                      "TimestampAsDateTime": "2026-11-24T14:08:29.2635503Z",
-                      "Attributes": [],
+                      "TimestampAsDateTime": null,
                       "IsActive": true,
                       "OtelConnection": "default-connection",
                       "OtelScope": null,
@@ -689,16 +714,18 @@
                       "AllowRuleDeactivationByTopic": true,
                       "AllowRuleDeactivationByItem": true,
                       "BlockedTopicLimit": 3,
+                      "Attributes": [],
                       "Slug": "span_retention_time_expired_6b81d70a",
-                      "InternalId": "a37f75c6-cccb-4911-bffc-1c0f8cbde1f3",
+                      "InternalId": "bd8ca00d-2d46-4805-8035-26ec41fe8793",
                       "Name": "Span retention time expired.",
                       "Description": "",
                       "ImportFrom": null
                     },
                     "WaitForLateSpanEventsInS": 0,
                     "TopicAttributes": null,
-                    "Attributes": [],
                     "CreateAttributesFromUserProperties": true,
+                    "Timestamp": null,
+                    "TimestampAsDateTime": null,
                     "IsActive": true,
                     "OtelConnection": "default-connection",
                     "OtelScope": null,
@@ -707,8 +734,9 @@
                     "AllowRuleDeactivationByTopic": true,
                     "AllowRuleDeactivationByItem": true,
                     "BlockedTopicLimit": 3,
+                    "Attributes": [],
                     "Slug": "x_e3b0c442",
-                    "InternalId": "30c59e35-5a01-4fd7-9f33-15a1deea6990",
+                    "InternalId": "bbc013f2-23c1-4cfd-80f1-caeaf5c17067",
                     "Name": "",
                     "Description": "",
                     "ImportFrom": null
@@ -722,8 +750,7 @@
                   "TopicAttributes": null,
                   "CreateAttributesFromUserProperties": true,
                   "Timestamp": null,
-                  "TimestampAsDateTime": "2026-11-24T14:08:29.2635612Z",
-                  "Attributes": [],
+                  "TimestampAsDateTime": null,
                   "IsActive": true,
                   "OtelConnection": "default-connection",
                   "OtelScope": null,
@@ -732,8 +759,9 @@
                   "AllowRuleDeactivationByTopic": true,
                   "AllowRuleDeactivationByItem": true,
                   "BlockedTopicLimit": 3,
+                  "Attributes": [],
                   "Slug": "span_retention_time_expired_6b81d70a",
-                  "InternalId": "f61339d0-7859-4a7e-b97b-a1d4dc280346",
+                  "InternalId": "f8704ad6-5b4b-405d-b9fa-cc204acda682",
                   "Name": "Span retention time expired.",
                   "Description": "",
                   "ImportFrom": null
@@ -747,7 +775,7 @@
                 "AllowRuleDeactivationByItem": true,
                 "BlockedTopicLimit": 3,
                 "Slug": "x_e3b0c442",
-                "InternalId": "c65e10e8-193a-4f52-877a-9f121306f70f",
+                "InternalId": "3b8c36ad-5f19-43f4-a895-5492585f2408",
                 "Name": "",
                 "Description": "",
                 "ImportFrom": null
@@ -762,7 +790,7 @@
                     "Transform": null,
                     "Variables": [],
                     "Slug": "x_e3b0c442",
-                    "InternalId": "a7fd9057-29f3-41a9-989d-af6113757ab0",
+                    "InternalId": "e4c41881-f950-4635-80f3-06ae9e707c9b",
                     "Name": "",
                     "Description": "",
                     "ImportFrom": null
@@ -771,7 +799,7 @@
                 "SubscriptionGroups": [],
                 "BrokerConnection": null,
                 "Slug": "x_e3b0c442",
-                "InternalId": "4e11c939-7883-4eb8-bbf0-fff6d4cf1b05",
+                "InternalId": "68e7f9c2-9305-4c2b-a7c5-2f6332b4ae1a",
                 "Name": "",
                 "Description": "",
                 "ImportFrom": null
@@ -779,16 +807,14 @@
               "OtelConnection": "default-connection",
               "OtelScope": null,
               "Slug": "x_e3b0c442",
-              "InternalId": "1859159a-d09f-47e9-a992-5f1de4defd8a",
+              "InternalId": "3083c21b-e82d-44f1-be93-ac90667b2d89",
               "Name": "",
               "Description": "",
               "ImportFrom": null
             },
             "TimeoutInSeconds": 2,
-            "MaxCount": 2147483647,
-            "Count": 0,
             "SubscriptionId": 2,
-            "IsActive": true
+            "ConnectionName": ""
           }
         ]
       }
@@ -799,14 +825,14 @@
       "Spans": [
         {
           "Connection": {
-            "Name": "",
-            "ServiceName": "mqtt2otel",
+            "Name": "default-connection",
+            "ServiceName": "default-service",
             "ServiceVersion": "1.0.0",
-            "ServiceNamespace": null,
+            "ServiceNamespace": "default-service-namespace",
             "MinimumLogLevel": "Information",
-            "EndpointAddress": "http://localhost:4317"
+            "EndpointAddress": "https://my-otel-endpoint.org"
           },
-          "StartUtc": "2026-11-24T14:08:29.1403285Z",
+          "StartUtc": "2026-12-22T15:23:56.833372Z",
           "Attributes": [
             {
               "Key": "factory",
@@ -824,12 +850,12 @@
               "IsInternal": false
             }
           ],
-          "Duration": "00:00:00.2221399",
+          "EndUtc": "2026-12-22T15:23:57.0102551Z",
           "TraceId": "dc60fcb9f59f80b41180ada8aaa3de36",
           "SpanId": "8ad9cd275e9262b9",
-          "ParentSpanId": "0000000000000000",
+          "ParentSpanId": null,
           "Name": "Shutting down devices",
-          "Kind": "Internal",
+          "Kind": "Unspecified",
           "Status": "Unset",
           "Events": [
             {
@@ -840,7 +866,7 @@
                   "Value": "987"
                 }
               ],
-              "Timestamp": "2026-11-24T14:08:29.2587058+00:00"
+              "Timestamp": "2026-12-22T15:23:56.9235554+00:00"
             },
             {
               "Name": "Device 356 reported shutdown.",
@@ -850,7 +876,7 @@
                   "Value": "356"
                 }
               ],
-              "Timestamp": "2026-11-24T14:08:29.3623408+00:00"
+              "Timestamp": "2026-12-22T15:23:57.0102551+00:00"
             }
           ],
           "Links": []
@@ -872,7 +898,7 @@
               "Transform": null,
               "Variables": [],
               "Slug": "x_e3b0c442",
-              "InternalId": "12d726a9-0787-4304-8e67-4bd48f3cf327",
+              "InternalId": "4abc8efc-3ec4-49cf-a669-2a6f96a0ac5c",
               "Name": "",
               "Description": "",
               "ImportFrom": null
@@ -892,8 +918,7 @@
                 "TopicAttributes": null,
                 "CreateAttributesFromUserProperties": true,
                 "Timestamp": null,
-                "TimestampAsDateTime": "2026-11-24T14:08:29.3671042Z",
-                "Attributes": [],
+                "TimestampAsDateTime": null,
                 "IsActive": true,
                 "OtelConnection": "default-connection",
                 "OtelScope": null,
@@ -902,8 +927,9 @@
                 "AllowRuleDeactivationByTopic": true,
                 "AllowRuleDeactivationByItem": true,
                 "BlockedTopicLimit": 3,
+                "Attributes": [],
                 "Slug": "span_retention_time_expired_6b81d70a",
-                "InternalId": "5fb485f6-34cf-420b-9946-92b8bac4746a",
+                "InternalId": "2ebb3d34-759d-4587-8455-097d46769546",
                 "Name": "Span retention time expired.",
                 "Description": "",
                 "ImportFrom": null
@@ -912,6 +938,16 @@
               "Otel": {
                 "Attributes": [],
                 "TopicAttributes": null,
+                "PreparedSubscription": {
+                  "IsActive": false,
+                  "TimeoutInS": 5,
+                  "MaxMessageCount": 100,
+                  "Slug": "x_e3b0c442",
+                  "InternalId": "52315e4b-7a39-49a1-8a3b-c353e8ac0bad",
+                  "Name": "",
+                  "Description": "",
+                  "ImportFrom": null
+                },
                 "CreateAttributesFromUserProperties": true,
                 "Metrics": [],
                 "Logs": [],
@@ -920,15 +956,15 @@
                     "CreateSpans": [],
                     "EndSpans": [
                       {
-                        "Created": "2026-11-24T15:08:29.3671424+01:00",
+                        "Created": "2026-12-22T15:23:56.7761533Z",
                         "Context": null,
                         "ParentContext": null,
-                        "Attributes": [],
                         "TopicAttributes": null,
                         "CreateAttributesFromUserProperties": false,
                         "Id": "Shutdown $(TopicPath(\u0027[2]\u0027))",
                         "Parent": null,
                         "EndOnCount": "2",
+                        "EndOnCountAsInt": 2,
                         "EndCounter": 0,
                         "Started": null,
                         "Completed": null,
@@ -945,8 +981,7 @@
                           "TopicAttributes": null,
                           "CreateAttributesFromUserProperties": true,
                           "Timestamp": null,
-                          "TimestampAsDateTime": "2026-11-24T14:08:29.3671606Z",
-                          "Attributes": [],
+                          "TimestampAsDateTime": null,
                           "IsActive": true,
                           "OtelConnection": "default-connection",
                           "OtelScope": null,
@@ -955,15 +990,16 @@
                           "AllowRuleDeactivationByTopic": true,
                           "AllowRuleDeactivationByItem": true,
                           "BlockedTopicLimit": 3,
+                          "Attributes": [],
                           "Slug": "span_retention_time_expired_6b81d70a",
-                          "InternalId": "84a2317f-038a-466e-b094-16399cacab06",
+                          "InternalId": "be1e78e9-bb0f-4be0-9342-5ece3405e28a",
                           "Name": "Span retention time expired.",
                           "Description": "",
                           "ImportFrom": null
                         },
                         "WaitForLateSpanEventsInS": 0,
-                        "IsCompleted": false,
-                        "IsRetentionExceeded": false,
+                        "Timestamp": null,
+                        "TimestampAsDateTime": null,
                         "IsActive": true,
                         "OtelConnection": "default-connection",
                         "OtelScope": null,
@@ -972,8 +1008,9 @@
                         "AllowRuleDeactivationByTopic": true,
                         "AllowRuleDeactivationByItem": true,
                         "BlockedTopicLimit": 3,
+                        "Attributes": [],
                         "Slug": "x_e3b0c442",
-                        "InternalId": "be6fd924-25d5-40fd-a1d8-82e43ed749b1",
+                        "InternalId": "02c9751c-84ab-4109-bbab-c460c287f1cd",
                         "Name": "",
                         "Description": "",
                         "ImportFrom": null
@@ -985,8 +1022,7 @@
                         "TopicAttributes": null,
                         "CreateAttributesFromUserProperties": true,
                         "Timestamp": null,
-                        "TimestampAsDateTime": "2026-11-24T14:08:29.3671826Z",
-                        "Attributes": [],
+                        "TimestampAsDateTime": null,
                         "IsActive": true,
                         "OtelConnection": "default-connection",
                         "OtelScope": null,
@@ -995,8 +1031,9 @@
                         "AllowRuleDeactivationByTopic": true,
                         "AllowRuleDeactivationByItem": true,
                         "BlockedTopicLimit": 3,
+                        "Attributes": [],
                         "Slug": "device_userproperty_device-id_reported_shutdown_71d4e806",
-                        "InternalId": "6cdc3100-f2e3-41ff-b98b-a14dd3c1ad71",
+                        "InternalId": "cf7edda0-4c76-4efa-ab83-804781b57f30",
                         "Name": "Device $(UserProperty(\u0027device-id\u0027)) reported shutdown.",
                         "Description": "",
                         "ImportFrom": null
@@ -1010,8 +1047,7 @@
                       "TopicAttributes": null,
                       "CreateAttributesFromUserProperties": true,
                       "Timestamp": null,
-                      "TimestampAsDateTime": "2026-11-24T14:08:29.3671991Z",
-                      "Attributes": [],
+                      "TimestampAsDateTime": null,
                       "IsActive": true,
                       "OtelConnection": "default-connection",
                       "OtelScope": null,
@@ -1020,16 +1056,18 @@
                       "AllowRuleDeactivationByTopic": true,
                       "AllowRuleDeactivationByItem": true,
                       "BlockedTopicLimit": 3,
+                      "Attributes": [],
                       "Slug": "span_retention_time_expired_6b81d70a",
-                      "InternalId": "ce02e3c8-cebf-45d0-ac9a-8c8bf03a838d",
+                      "InternalId": "45257531-0e6b-49f2-9317-a56684db1353",
                       "Name": "Span retention time expired.",
                       "Description": "",
                       "ImportFrom": null
                     },
                     "WaitForLateSpanEventsInS": 0,
                     "TopicAttributes": null,
-                    "Attributes": [],
                     "CreateAttributesFromUserProperties": true,
+                    "Timestamp": null,
+                    "TimestampAsDateTime": null,
                     "IsActive": true,
                     "OtelConnection": "default-connection",
                     "OtelScope": null,
@@ -1038,8 +1076,9 @@
                     "AllowRuleDeactivationByTopic": true,
                     "AllowRuleDeactivationByItem": true,
                     "BlockedTopicLimit": 3,
+                    "Attributes": [],
                     "Slug": "x_e3b0c442",
-                    "InternalId": "149906ae-2f55-430f-9cd2-fc0fe84a92e9",
+                    "InternalId": "ec7591e7-b1c1-4354-bdd7-76a5d6812805",
                     "Name": "",
                     "Description": "",
                     "ImportFrom": null
@@ -1053,8 +1092,7 @@
                   "TopicAttributes": null,
                   "CreateAttributesFromUserProperties": true,
                   "Timestamp": null,
-                  "TimestampAsDateTime": "2026-11-24T14:08:29.3672241Z",
-                  "Attributes": [],
+                  "TimestampAsDateTime": null,
                   "IsActive": true,
                   "OtelConnection": "default-connection",
                   "OtelScope": null,
@@ -1063,8 +1101,9 @@
                   "AllowRuleDeactivationByTopic": true,
                   "AllowRuleDeactivationByItem": true,
                   "BlockedTopicLimit": 3,
+                  "Attributes": [],
                   "Slug": "span_retention_time_expired_6b81d70a",
-                  "InternalId": "d767a09f-efbe-4417-ab24-c2ff94bd43de",
+                  "InternalId": "cf2d38fe-f0cf-48d7-a012-68487616164b",
                   "Name": "Span retention time expired.",
                   "Description": "",
                   "ImportFrom": null
@@ -1078,7 +1117,7 @@
                 "AllowRuleDeactivationByItem": true,
                 "BlockedTopicLimit": 3,
                 "Slug": "x_e3b0c442",
-                "InternalId": "bde04f8d-7377-4ac5-be83-f62106d9c9e6",
+                "InternalId": "bb60fa01-16e7-415e-ae8b-9501ee4e0fa1",
                 "Name": "",
                 "Description": "",
                 "ImportFrom": null
@@ -1093,7 +1132,7 @@
                     "Transform": null,
                     "Variables": [],
                     "Slug": "x_e3b0c442",
-                    "InternalId": "1bb1f238-9348-4a04-a328-268d9b2c1a96",
+                    "InternalId": "a075a9eb-a6cf-473e-bf3b-f8faf6465c12",
                     "Name": "",
                     "Description": "",
                     "ImportFrom": null
@@ -1102,7 +1141,7 @@
                 "SubscriptionGroups": [],
                 "BrokerConnection": null,
                 "Slug": "x_e3b0c442",
-                "InternalId": "cc72ab4a-cf75-461e-91a8-4de32317b935",
+                "InternalId": "af0e5312-6c07-4e83-88a7-22d57bf05257",
                 "Name": "",
                 "Description": "",
                 "ImportFrom": null
@@ -1110,16 +1149,14 @@
               "OtelConnection": "default-connection",
               "OtelScope": null,
               "Slug": "x_e3b0c442",
-              "InternalId": "617b3fb1-0c3a-466f-b3b8-9c375b1aa50e",
+              "InternalId": "11d088f4-ac12-4910-8b8a-d75981ff1429",
               "Name": "",
               "Description": "",
               "ImportFrom": null
             },
             "TimeoutInSeconds": 2,
-            "MaxCount": 2147483647,
-            "Count": 0,
             "SubscriptionId": 2,
-            "IsActive": true
+            "ConnectionName": ""
           }
         ]
       }

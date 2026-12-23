@@ -2,15 +2,9 @@
 using mqtt2otel.Interfaces;
 using mqtt2otel.Parser;
 using mqtt2otel.Stores;
-using OpenTelemetry.Context.Propagation;
-using OpenTelemetry.Trace;
-using System;
-using System.Collections.Generic;
-using System.Data;
 using System.Diagnostics;
-using System.Globalization;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
+using static OpenTelemetry.Proto.Trace.V1.Span.Types;
+using static OpenTelemetry.Proto.Trace.V1.Status.Types;
 
 namespace mqtt2otel.Manifest
 {
@@ -160,12 +154,12 @@ namespace mqtt2otel.Manifest
         /// <summary>
         /// Gets or sets the span kind.
         /// </summary>
-        public ActivityKind? Kind { get; set; } = null;
+        public SpanKind? Kind { get; set; } = null;
 
         /// <summary>
         /// Gets or sets the span status.
         /// </summary>
-        public ActivityStatusCode? Status { get; set; } = null;
+        public StatusCode? Status { get; set; } = null;
 
         /// <summary>
         /// Gets or sets the timespan for how long a span will be kept alive.
@@ -271,8 +265,8 @@ namespace mqtt2otel.Manifest
 
             if (string.IsNullOrWhiteSpace(this.Name)) this.Name = "No name provided.";
             if (this.Description == null) this.Description = string.Empty;
-            if (this.Kind == null) this.Kind = ActivityKind.Internal;
-            if (this.Status == null) this.Status = ActivityStatusCode.Unset;
+            if (this.Kind == null) this.Kind = SpanKind.Unspecified;
+            if (this.Status == null) this.Status = StatusCode.Unset;
             if (this.RetentionInSeconds == null) this.RetentionInSeconds = 3600;
             if (this.RetentionStrategy == null) this.RetentionStrategy = SpanRetentionStrategy.CompleteErrorWithEvent;
             if (this.RetentionExceededEvent == null) this.RetentionExceededEvent = OtelSpanEvent.DefaultRetentionExceededEvent;

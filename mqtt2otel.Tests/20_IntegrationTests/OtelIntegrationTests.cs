@@ -60,12 +60,10 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParser);
 
             var dataStores = GenericHelper.GetDataStores(payloadParser, embeddedExpressionParser);
-            var exportBuilder = new OtelTestExporterBuilder();
             var dateTimeProvider = new DefaultDateTimeProvider();
             var exporterFactory = new DebugOtelExporterFactory();
 
-            using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
-                                                             new OtelCollector(isActive: false), dateTimeProvider, exporterFactory))
+            using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), dateTimeProvider, exporterFactory))
             {
                 otelCoordinator.Connect(manifest);
 
@@ -144,20 +142,20 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParser);
 
             var dataStores = GenericHelper.GetDataStores(payloadParser, embeddedExpressionParser);
-            var exportBuilder = new OtelTestExporterBuilder();
             var dateTimeProvider = new DefaultDateTimeProvider();
+            var exporterFactory = new DebugOtelExporterFactory();
 
-            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
-                                                            new OtelCollector(isActive: false), dateTimeProvider, new DebugOtelExporterFactory());
+            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), dateTimeProvider, exporterFactory);
             otelCoordinator.Connect(manifest);
 
             var logRule = manifest.Processors[0].Otel.Logs[0];
 
             var logger = dataStores.LoggerStore.GetLogger(logRule.InternalId);
-            logger.ProcessLogMessage(new MqttMessage( dateTimeProvider.GetUtcNow(), payload: "This is a test message", topic: "sensors/temperature"), logRule, new List<Variable>(), internalLogger.Object, logRule.Attributes);
+            await logger.ProcessLogMessage(new MqttMessage( dateTimeProvider.GetUtcNow(), payload: "This is a test message", topic: "sensors/temperature"), logRule, new List<Variable>(), internalLogger.Object, logRule.Attributes);
 
-            Assert.Single(exportBuilder.GetAllLogs());
-            var logEntry = exportBuilder.GetAllLogs().First().Value;
+            var logs = LogTestData.FromExporters(exporterFactory.Exporters);
+            Assert.Single(logs);
+            var logEntry = logs.First();
             Assert.Equal("This is a test message", logEntry.Body);
         }
 
@@ -201,20 +199,21 @@ namespace mqtt2otel.Tests._20_IntegrationTests
             var embeddedExpressionParser = new EmbeddedExpressionParser(payloadParser);
 
             var dataStores = GenericHelper.GetDataStores(payloadParser, embeddedExpressionParser);
-            var exportBuilder = new OtelTestExporterBuilder();
             var dateTimeProvider = new DefaultDateTimeProvider();
+            var exporterFactory = new DebugOtelExporterFactory();
 
-            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
-                                                            new OtelCollector(isActive: false), dateTimeProvider, new DebugOtelExporterFactory());
+            using var otelCoordinator = new OtelCoordinator(internalLogger.Object, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), dateTimeProvider, exporterFactory);
             otelCoordinator.Connect(manifest);
 
             var logRule = manifest.Processors[0].Otel.Logs[0];
 
             var logger = dataStores.LoggerStore.GetLogger(logRule.InternalId);
-            logger.ProcessLogMessage(new MqttMessage( dateTimeProvider.GetUtcNow(), payload: "2026-01-31T15:42Z WARN This is a simple log message.", topic: "sensors/temperature"), logRule, new List<Variable>(), internalLogger.Object, logRule.Attributes);
+            await logger.ProcessLogMessage(new MqttMessage( dateTimeProvider.GetUtcNow(), payload: "2026-01-31T15:42Z WARN This is a simple log message.", topic: "sensors/temperature"), logRule, new List<Variable>(), internalLogger.Object, logRule.Attributes);
 
-            Assert.Single(exportBuilder.GetAllLogs());
-            var logEntry = exportBuilder.GetAllLogs().First().Value;
+            var logs = LogTestData.FromExporters(exporterFactory.Exporters);
+
+            Assert.Single(logs);
+            var logEntry = logs.First();
             Assert.Equal("This is a simple log message.", logEntry.Body);
             Assert.Equal(LogLevel.Warning, logEntry.LogLevel);
             Assert.Equal(new DateTime(2026, 1, 31, 15, 42, 0), logEntry.Timestamp);

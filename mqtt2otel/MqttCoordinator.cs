@@ -559,7 +559,7 @@ namespace mqtt2otel
                         this.OnMessageReceived(this, new MqttMessageReceivedEventArgs(message, data.Subscription, data.Processor));
                     }
 
-                    success = this.messageProcessor.ProcessMessage(message, data.Subscription, data.Processor, responseSubscription);
+                    success = await this.messageProcessor.ProcessMessage(message, data.Subscription, data.Processor, responseSubscription);
                 }
             }
 
@@ -574,7 +574,7 @@ namespace mqtt2otel
                         this.OnMessageReceived(this, new MqttMessageReceivedEventArgs(message, subscriptionData.Subscription, subscriptionData.Processor));
                     }
 
-                    success = this.messageProcessor.ProcessMessage(message, subscriptionData.Subscription, subscriptionData.Processor, responseSubscription);
+                    success = await this.messageProcessor.ProcessMessage(message, subscriptionData.Subscription, subscriptionData.Processor, responseSubscription);
                 }
                 else
                 {

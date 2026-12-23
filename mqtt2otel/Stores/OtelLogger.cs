@@ -3,10 +3,12 @@ using mqtt2otel.Helper;
 using mqtt2otel.Interfaces;
 using mqtt2otel.InternalLogging;
 using mqtt2otel.Manifest;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Parser;
-using mqtt2otel.Shared.Helper;
 using mqtt2otel.Transformation;
 using Newtonsoft.Json.Linq;
+using OpenTelemetry.Proto.Logs.V1;
+using OpenTelemetry.Proto.Trace.V1;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -19,9 +21,9 @@ namespace mqtt2otel.Stores
     public class OtelLogger
     {
         /// <summary>
-        /// The logger used for logging information to open telemetry.
+        /// The timestamp identifier for log entries.
         /// </summary>
-        private readonly ILogger logger;
+        private const string logTimestampKey = "otel_timestamp";
 
         /// <summary>
         /// A payload parser for parsing mqtt payloads.
@@ -44,16 +46,21 @@ namespace mqtt2otel.Stores
         public IEmbeddedExpressionParser embeddedExpressionParser;
 
         /// <summary>
+        /// The log buffer for sending logs to an otel endpoint.
+        /// </summary>
+        private readonly OtelLogBuffer logBuffer;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="OtelLogger"/> class.
         /// </summary>
         /// <param name="internalLogger">The logger used for internal logging.</param>
-        /// <param name="logger">The logger to log to open telemetry.</param>
+        /// <param name="logBuffer">The log buffer for sending logs to an otel endpoint.</param>
         /// <param name="payloadParser">The payload parser used for parsing mqtt payloads.</param>
         /// <param name="payloadTransformation">The payload transformation parser used for transforming mqtt payloads.</param>
         /// <param name="embeddedExpressionParser">The parser for parsing texts containing embedded expressions.</param>
-        public OtelLogger(ILogger internalLogger, ILogger logger, IPayloadParser payloadParser, IPayloadTransformation payloadTransformation, IEmbeddedExpressionParser embeddedExpressionParser)
+        public OtelLogger(ILogger internalLogger, OtelLogBuffer logBuffer, IPayloadParser payloadParser, IPayloadTransformation payloadTransformation, IEmbeddedExpressionParser embeddedExpressionParser)
         {
-            this.logger = logger;
+            this.logBuffer = logBuffer;
             this.payloadParser = payloadParser;
             this.payloadTransformation = payloadTransformation;
             this.internalLogger = internalLogger;
@@ -68,7 +75,8 @@ namespace mqtt2otel.Stores
         /// <param name="variables">Variables that can be applied to the payload.</param>
         /// <param name="internalLogger">The logger used for internal logging.</param>
         /// <param name="combinedAttributes">All attributes that should be applied to the log message.</param>
-        public void ProcessLogMessage(MqttMessage message, OtelLoggingRule rule, IEnumerable<Variable> variables, ILogger internalLogger, IEnumerable<OtelAttribute> combinedAttributes)
+        /// <param name="spanContext">The span context for the log message if available.</param>
+        public async Task ProcessLogMessage(MqttMessage message, OtelLoggingRule rule, IEnumerable<Variable> variables, ILogger internalLogger, IEnumerable<OtelAttribute> combinedAttributes, OtelSpanContext? spanContext = null)
         {
             if (rule.Name == null) throw new Exception($"Internal error: rule name must not be null.");
 
@@ -87,6 +95,7 @@ namespace mqtt2otel.Stores
                     this.embeddedExpressionParser.Expand(attribute.Value.ToString() ?? string.Empty, context)))
                 .ToList();
 
+            DateTime timestamp = DateTime.UtcNow;
             string? body = string.Empty;
             using (this.internalLogger.StartActivity("Logger rule execution"))
             {
@@ -109,9 +118,25 @@ namespace mqtt2otel.Stores
                             var additionalAttributes = obj.Select(kvp => new KeyValuePair<string, object?>(kvp.Key, kvp.Value)).ToList();
                             attributes.AddRange(additionalAttributes);
 
-                            var query = attributes.Where(attr => attr.Key == InternalAttributes.LogTimestampKey);
+                            var query = attributes.Where(attr => attr.Key == logTimestampKey);
 
-                            if (!query.Any())
+                            if (query.Any())
+                            {
+                                var value = query.First().Value;
+
+                                if (value != null)
+                                {
+                                    if (value.GetType() == typeof(DateTime))
+                                    {
+                                        timestamp = (DateTime)value;
+                                    }
+                                    else if (DateTimeHelper.TryParseToUtc(value.ToString() ?? string.Empty, out var ts))
+                                    {
+                                        timestamp = ts;
+                                    }
+                                }
+                            }
+                            else
                             {
                                 DateTime? timestampFromRule = null;
 
@@ -126,12 +151,11 @@ namespace mqtt2otel.Stores
 
                                 if (timestampFromRule != null)
                                 {
-                                    attributes.Add(new KeyValuePair<string, object?>(InternalAttributes.LogTimestampKey, timestampFromRule.Value.ToString("O")));
+                                    timestamp = timestampFromRule.Value;
                                 }
                                 else
                                 {
-                                    attributes.Add(new KeyValuePair<string, object?>(InternalAttributes.LogTimestampKey, message.Timestamp.ToString("O")));
-
+                                    timestamp = message.Timestamp;
                                 }
                             }
                         }
@@ -148,7 +172,7 @@ namespace mqtt2otel.Stores
 
             using (this.internalLogger.StartActivity("Log to otel"))
             {
-                ApplyLoglevelAndLogToOtel(internalLogger, attributes, body, rule);
+                await ApplyLoglevelAndLogToOtel(internalLogger, attributes, body, timestamp, rule, spanContext);
             }
         }
 
@@ -159,40 +183,43 @@ namespace mqtt2otel.Stores
         /// <param name="attributes">The log attributes that should be added as a log scope.</param>
         /// <param name="body">The log message body.</param>
         /// <param name="rule">The rule that should be applied for logging.</param>
-        private void ApplyLoglevelAndLogToOtel(ILogger internalLogger, List<KeyValuePair<string, object?>> attributes, string? body, OtelLoggingRule rule)
+        /// <param name="spanContext">The span context if available.</param>
+        private async Task ApplyLoglevelAndLogToOtel(ILogger internalLogger, List<KeyValuePair<string, object?>> attributes, string? body, DateTime timestamp, OtelLoggingRule rule, OtelSpanContext? spanContext)
         {
             string loglevelKey = rule.LogLevelKey;
+            SeverityNumber logLevel = SeverityNumber.Info;
 
             if (body == null) return;
-            using (logger.BeginScope(attributes))
+            var attributesDict = attributes.ToDictionary();
+            if (attributesDict.ContainsKey(loglevelKey))
             {
-                var attributesDict = attributes.ToDictionary();
-                if (attributesDict.ContainsKey(loglevelKey))
+                if (attributesDict[loglevelKey] is string loglevelString && loglevelString != null)
                 {
-                    if (attributesDict[loglevelKey] is string loglevelString && loglevelString != null)
+                    if (TypeHelper.TryParseLogLevel(loglevelString, out var level))
                     {
-                        LogLevel loglevel;
-                        if (TypeHelper.TryParseLogLevel(loglevelString, out loglevel))
-                        {
-                            logger.Log(loglevel, body);
-                        }
-                        else
-                        {
-                            internalLogger.LogError("Could not parse {LogLevelKey}: '{LogLevelString}' as log level.", loglevelKey.SanitizeForLog(), loglevelString.SanitizeForLog());
-                            logger.LogInformation(body);
-                        }
+                        logLevel = level;
                     }
                     else
                     {
-                        var obj = attributesDict[loglevelKey]?.ToString();
-                        internalLogger.LogError("Could not parse {LogLevelKey}: '{Object}' of type {TypeName} as log level.", loglevelKey.SanitizeForLog(), obj, obj?.GetType().FullName);
-                        logger.LogInformation(body);
+                        internalLogger.LogError("Could not parse {LogLevelKey}: '{LogLevelString}' as log level.", loglevelKey.SanitizeForLog(), loglevelString.SanitizeForLog());
                     }
                 }
                 else
                 {
-                    logger.LogInformation(body);
+                    var obj = attributesDict[loglevelKey]?.ToString();
+                    internalLogger.LogError("Could not parse {LogLevelKey}: '{Object}' of type {TypeName} as log level.", loglevelKey.SanitizeForLog(), obj, obj?.GetType().FullName);
                 }
+            }
+
+            if (spanContext != null)
+            {
+                if (!TraceHelper.TryTraceIdToBytes(spanContext.TraceIdAsBytes, out var traceId)) throw new ArgumentException($"Invalid trace id: {spanContext.TraceId}");
+                if (!TraceHelper.TrySpanIdToBytes(spanContext.SpanIdAsBytes, out var spanId)) throw new ArgumentException($"Invalid span id: {spanContext.SpanId}");
+
+                await this.logBuffer.AddLogRecord(new OtelLogRecord(timestamp, timestamp, logLevel, logLevel.ToString(), body, attributes.ToOtelAttributes(), traceId, spanId));
+            } else
+            {
+                await this.logBuffer.AddLogRecord(new OtelLogRecord(timestamp, timestamp, logLevel, logLevel.ToString(), body, attributes.ToOtelAttributes()));
             }
         }
     }

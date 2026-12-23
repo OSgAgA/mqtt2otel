@@ -44,7 +44,7 @@ namespace mqtt2otel.OtelProvider
                 Version = this.Version,
             };
 
-            this.Attributes.ForEach(attribute => scope.Attributes.Add(AttributeHelper.Attr(attribute.Key, attribute.Value.ToString() ?? string.Empty)));
+            this.Attributes.ForEach(attribute => scope.Attributes.Add(AttributeProtoHelper.Attr(attribute.Key, attribute.Value.ToString() ?? string.Empty)));
             this.otelScope = scope;
 
             return scope;

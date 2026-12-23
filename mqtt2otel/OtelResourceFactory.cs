@@ -17,7 +17,7 @@ namespace mqtt2otel
     /// <summary>
     /// Responsible for creating and managing new open telemetry meters.
     /// </summary>
-    public class OtelMeterFactory
+    public class OtelResourceFactory
     {
         /// <summary>
         /// Maps a connection name to an open telemetry exporter.
@@ -85,12 +85,12 @@ namespace mqtt2otel
         }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="OtelMeterFactory"/> class.
+        /// Initializes a new instance of the <see cref="OtelResourceFactory"/> class.
         /// </summary>
         /// <param name="scopes">The available scopes from the manifest.</param>
         /// <param name="settings">The application settings.</param>
         /// <param name="exporterFactory">The factory for creating new otel exporters.</param>
-        public OtelMeterFactory(IEnumerable<OtelScope> scopes, ApplicationSettings settings, IOtelExporterFactory exporterFactory)
+        public OtelResourceFactory(IEnumerable<OtelScope> scopes, ApplicationSettings settings, IOtelExporterFactory exporterFactory)
         {
             this.exporterFactory = exporterFactory;
 

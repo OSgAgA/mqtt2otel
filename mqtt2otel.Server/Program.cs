@@ -55,7 +55,6 @@ namespace mqtt2otel.Server
             builder.Services.AddSingleton<IDateTimeProvider>(dateTimeProvider);
             builder.Services.AddSingleton<ITraceStore>(localStore);
             builder.Services.AddSingleton<IDynamicSubscriptionStore>(localStore);
-            builder.Services.AddSingleton<OtelCollector>();
             builder.Services.AddSingleton<MessageProcessor>();
             builder.Services.AddSingleton<IOtelExporterFactory, OtelExporterFactory>();
 
@@ -73,12 +72,6 @@ namespace mqtt2otel.Server
             var app = builder.Build();
 
             app.MapControllers();
-
-            app.Lifetime.ApplicationStopping.Register(() =>
-            {
-                var collector = app.Services.GetRequiredService<OtelCollector>();
-                collector.Stop();
-            });
 
             app.Run();
         }

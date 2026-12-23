@@ -46,7 +46,7 @@ namespace mqtt2otel.Server
 
                 if (completedSpans.Count > 0)
                 {
-                    this.coordinator.CreateSpans(completedSpans);
+                    await this.coordinator.CreateSpans(completedSpans);
                     this.traceStore.RemoveSpans(completedSpans);
                 }
 

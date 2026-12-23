@@ -14,14 +14,9 @@ namespace mqtt2otel.Interfaces
         void Connect(Manifest.Manifest manifest);
 
         /// <summary>
-        /// Flushes all meter data to the otel exporter.
-        /// </summary>
-        public void FlushMeters();
-
-        /// <summary>
         /// Creates open telemetry spans from the provided list. Spans must be valid when used in this list.
         /// </summary>
         /// <param name="spans">The spans that should be created.</param>
-        public void CreateSpans(List<OtelSpan> spans);
+        public Task CreateSpans(List<OtelSpan> spans);
     }
 }

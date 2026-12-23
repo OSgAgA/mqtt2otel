@@ -240,8 +240,8 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
             await Iterate(spanContainer, expectedContexts, "internal-state-span-context-entry", async (ctx, itemContainer) =>
             {
                 await Expect(itemContainer.GetByTestId("internal-state-span-context-id")).ToHaveTextAsync(ctx.Id);
-                await Expect(itemContainer.GetByTestId("internal-state-span-context-span-id")).ToHaveTextAsync(ctx.SpanId);
-                await Expect(itemContainer.GetByTestId("internal-state-span-context-trace-id")).ToHaveTextAsync(ctx.TraceId);
+                await Expect(itemContainer.GetByTestId("internal-state-span-context-span-id")).ToHaveTextAsync(ctx.SpanId ?? string.Empty);
+                await Expect(itemContainer.GetByTestId("internal-state-span-context-trace-id")).ToHaveTextAsync(ctx.TraceId ?? string.Empty);
             });
 
             await contextHeader.ClickAsync(); // Hide span context results again.
@@ -324,6 +324,7 @@ namespace mqtt2otel.ManifestExplorer.Tests.JsonTestCases
                 await this.Page.GotoAsync(this.ServerAddress);
                 await this.WaitForBlazorReadyAsync();
                 await this.Page.GetByTestId("button-start-with-example").ClickAsync();
+                await this.WaitForBlazorReadyAsync();
 
                 var link = this.Page.Locator($"a[href$='exampleId={testCase.Setup.Id}']").First;
 

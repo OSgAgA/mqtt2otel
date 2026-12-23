@@ -80,23 +80,25 @@ namespace mqtt2otel.ManifestExplorer.DTOs
         /// <summary>
         /// Initializes a new instance of the <see cref="ApplyPatternToPayloadResult"/> class.        
         /// </summary>
-        /// <param name="exportBuilder">The export builder containing the metrics and log results.</param>
+        /// <param name="logs">The created logs.</param>
         /// <param name="metrics">The created metrics.</param>
+        /// <param name="spans">The created spans</param>
         /// <param name="errors">The error result.</param>
         /// <param name="state">The internall application state.</param>
-        public ApplyPatternToPayloadResult(OtelTestExporterBuilder? exportBuilder = null, List<MetricTestData>? metrics = null, List<ErrorTestData>? errors = null, InternalState? state = null)
+        public ApplyPatternToPayloadResult(List<LogTestData>? logs, List<MetricTestData>? metrics, List<SpanTestData>? spans, List<ErrorTestData>? errors, InternalState? state)
         {
-            this.Initialize(exportBuilder, metrics ?? new List<MetricTestData>(), errors, state);
+            this.Initialize(logs ?? new List<LogTestData>(), metrics ?? new List<MetricTestData>(), spans ?? new List<SpanTestData>(), errors, state);
         }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ApplyPatternToPayloadResult"/> class.        
         /// </summary>
-        /// <param name="exportBuilder">The export builder containing the metrics and log results.</param>
+        /// <param name="logs">The created logs.</param>
         /// <param name="metrics">The created metrics.</param>
+        /// <param name="spans">The created spans</param>
         /// <param name="errors">The error result.</param>
         /// <param name="state">The internall application state.</param>
-        private void Initialize(OtelTestExporterBuilder? exportBuilder, List<MetricTestData> metrics, List<ErrorTestData>? errors, InternalState? state)
+        private void Initialize(List<LogTestData> logs, List<MetricTestData> metrics, List<SpanTestData> spans, List<ErrorTestData>? errors, InternalState? state)
         {
             if (errors != null)
             {
@@ -106,20 +108,9 @@ namespace mqtt2otel.ManifestExplorer.DTOs
                 }
             }
 
-            if (exportBuilder != null)
-            {
-                this.Metrics = metrics;
-
-                foreach (var connectionValue in exportBuilder.GetAllLogs())
-                {
-                    this.Logs.Add(new LogTestData(connectionValue.Value, connectionValue.Connection));
-                }
-
-                foreach (var connectionValue in exportBuilder.GetAllSpans())
-                {
-                    this.Spans.Add(new SpanTestData(connectionValue.Value, connectionValue.Connection));
-                }
-            }
+            this.Metrics = metrics;
+            this.Spans = spans;
+            this.Logs = logs;
 
             if (state != null) this.InternalState = state;
         }
@@ -127,19 +118,20 @@ namespace mqtt2otel.ManifestExplorer.DTOs
         /// <summary>
         /// Initializes a new instance of the <see cref="ApplyPatternToPayloadResult"/> class.        
         /// </summary>
-        /// <param name="exportBuilder">The export builder containing the metrics and log results.</param>
-        /// <param name="error">The error result.</param>
-        /// <param name="state">The internall application state.</param>
+        /// <param name="logs">The created logs.</param>
         /// <param name="metrics">The created metrics.</param>
-        public ApplyPatternToPayloadResult(OtelTestExporterBuilder? exportBuilder = null, List<MetricTestData>? metrics = null, ErrorTestData? error = null, InternalState? state = null)
+        /// <param name="spans">The created spans</param>
+        /// <param name="errors">The error result.</param>
+        /// <param name="state">The internall application state.</param>
+        public ApplyPatternToPayloadResult(List<LogTestData>? logs = null, List<MetricTestData>? metrics = null, List<SpanTestData>? spans = null, ErrorTestData? error= null, InternalState? state = null)
         {
             if (error == null)
             {
-                this.Initialize(exportBuilder, metrics ?? new List<MetricTestData>(), new List<ErrorTestData>(), state);
+                this.Initialize(logs ?? new List<LogTestData>(), metrics ?? new List<MetricTestData>(), spans ?? new List<SpanTestData>(), new List<ErrorTestData>(), state);
             }
             else
             {
-                this.Initialize(exportBuilder, metrics ?? new List<MetricTestData>(), new List<ErrorTestData> { error }, state);
+                this.Initialize(logs ?? new List<LogTestData>(), metrics ?? new List<MetricTestData>(), spans ?? new List<SpanTestData>(), new List<ErrorTestData> { error }, state);
             }
         }
 

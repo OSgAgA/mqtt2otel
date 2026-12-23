@@ -61,7 +61,6 @@ namespace mqtt2otel.ManifestExplorer.Controllers
             List<ErrorTestData> processorErrors = new List<ErrorTestData>();
 
             Mock<ILogger<Processor>> logger = this.CreateLoggerMock<Processor>(processorErrors);
-            Mock<ILogger<OtelCollector>> otelCollectorLogger = this.CreateLoggerMock<OtelCollector>(processorErrors);
 
             IPayloadParser payloadParser = new PayloadParser();
             IEmbeddedExpressionParser embeddedExpressionParser = new EmbeddedExpressionParser(payloadParser);
@@ -141,15 +140,13 @@ namespace mqtt2otel.ManifestExplorer.Controllers
             await mqtt.ConnectAndSubscribe(manifest);
 
             ILogger<OtelCoordinator> otelLogger = this.CreateLoggerMock<OtelCoordinator>(processorErrors).Object;
-            var exportBuilder = new OtelTestExporterBuilder();
 
             processorMutex.WaitOne(TimeSpan.FromSeconds(30));
             var exporterFactory = new DebugOtelExporterFactory();
 
             try
             {
-                using (var otel = new OtelCoordinator(otelLogger, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(),
-                                                      new OtelCollector(otelCollectorLogger.Object, isActive: false), dateTimeProvider, exporterFactory))
+                using (var otel = new OtelCoordinator(otelLogger, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), dateTimeProvider, exporterFactory))
                 {
                     otel.Connect(manifest);
 
@@ -157,11 +154,11 @@ namespace mqtt2otel.ManifestExplorer.Controllers
                                                   request.MqttData.ResponseTopic, request.MqttData.CorrelationData);
                     bool success = await mqtt.SimulateOnMqttMessageReceived(message);
                     var completedSpans = traceStore.GetCompletedOrTimeOutSpans();
-                    otel.CreateSpans(completedSpans);
+                    await otel.CreateSpans(completedSpans);
                     traceStore.RemoveSpans(completedSpans);
                 }
 
-                return new ApplyPatternToPayloadResult(exportBuilder, MetricTestData.FromExporters(exporterFactory.Exporters), processorErrors, state: traceStore.GetFullState());
+                return new ApplyPatternToPayloadResult(LogTestData.FromExporters(exporterFactory.Exporters), MetricTestData.FromExporters(exporterFactory.Exporters), SpanTestData.FromExporters(exporterFactory.Exporters), processorErrors, state: traceStore.GetFullState());
             }
             finally
             {

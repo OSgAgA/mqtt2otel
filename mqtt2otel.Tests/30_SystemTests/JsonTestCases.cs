@@ -10,7 +10,6 @@ using mqtt2otel.Parser;
 using mqtt2otel.Provider;
 using mqtt2otel.Server.Helper;
 using mqtt2otel.Shared;
-using mqtt2otel.Shared.Helper;
 using mqtt2otel.Tests.Helper;
 using System;
 using System.Collections.Generic;
@@ -105,27 +104,25 @@ namespace mqtt2otel.Tests._30_SystemTests
                 foreach (var mqttData in testCase.Setup.MqttData)
                 {
                     var internalLogger = new Mock<ILogger<OtelCoordinator>>();
-                    var exportBuilder = new OtelTestExporterBuilder();
 
                     await mqttCoordinator.ConnectAndSubscribe(manifest);
                     var exporterFactory = new DebugOtelExporterFactory();
 
-                    using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, exportBuilder, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), 
-                                                                     new OtelCollector(isActive: false), dateTimeProvider, exporterFactory))
+                    using (var otelCoordinator = new OtelCoordinator(internalLogger.Object, dataStores, new OtelInternalMeter(), embeddedExpressionParser, new ApplicationSettings(), dateTimeProvider, exporterFactory))
                     {
                         otelCoordinator.Connect(manifest);
                         this._output.WriteLine($"{DateTime.UtcNow}: Processing message {currentIndex + 1}/{testCase.Setup.MqttData.Count}.");
 
                         await this.SendMessage(mqttCoordinator, mqttData);
                         var completedSpans = traceStore.GetCompletedOrTimeOutSpans();
-                        otelCoordinator.CreateSpans(completedSpans);
+                        await otelCoordinator.CreateSpans(completedSpans);
                         traceStore.RemoveSpans(completedSpans);
-                        
+
                     } // explicit dispose triggers flush.
 
                     this.AssertMetricsExpectations(testCase.ExpectedResults[currentIndex].Metrics, MetricTestData.FromExporters(exporterFactory.Exporters));
-                    this.AssertLogExpectations(testCase.ExpectedResults[currentIndex], exportBuilder);
-                    this.AssertTraceExpectations(testCase.ExpectedResults[currentIndex].Spans, exportBuilder);
+                    this.AssertLogExpectations(testCase.ExpectedResults[currentIndex].Logs, LogTestData.FromExporters(exporterFactory.Exporters));
+                    this.AssertTraceExpectations(testCase.ExpectedResults[currentIndex].Spans, SpanTestData.FromExporters(exporterFactory.Exporters));
                     this.AssertInternalStateExpectations(testCase.ExpectedResults[currentIndex].State, traceStore.GetFullState());
 
                     currentIndex++;
@@ -149,27 +146,22 @@ namespace mqtt2otel.Tests._30_SystemTests
         /// <summary>
         /// Asserts that all expectations of logs are meat.
         /// </summary>
-        /// <param name="result">The expected test result.</param>
-        /// <param name="exportBuilder"></param>
-        private void AssertLogExpectations(ExpectedTestResult result, OtelTestExporterBuilder exportBuilder)
+        /// <param name="logExpectations">The expected test result.</param>
+        /// <param name="createdLogs">The created logs.</param>
+        private void AssertLogExpectations(List<LogTestData> logExpectations, List<LogTestData> createdLogs)
         {
             this._output.WriteLine($"{DateTime.UtcNow}: Asserting expected log results.");
 
-            AssertEqual(result.Logs.Count, exportBuilder.GetAllLogs().Count(), "Logs.Count");
-
-            var logs = exportBuilder.GetAllLogs().Select(keyValue => keyValue.Value).ToList();
+            AssertEqual(logExpectations.Count, createdLogs.Count(), "Logs.Count");
 
             int logCount = 0;
-            foreach (var expectedLogEntry in result.Logs)
+            foreach (var expectedLogEntry in logExpectations)
             {
-                Assert.True(exportBuilder.GetAllLogs().Count() > logCount);
-                var logEntry = logs[logCount++];
+                var logEntry = createdLogs[logCount++];
                 AssertEqual(expectedLogEntry.Body, logEntry.Body, "LogEntry.Body");
                 AssertEqual(expectedLogEntry.LogLevel, logEntry.LogLevel, "LogEntry.LogLevel");
-
-                var testData = new LogTestData(logEntry, new Shated.OtelServerConnectionInfo());
-                AssertEqual(expectedLogEntry.TraceId, testData.TraceId, "LogEntry.TraceId");
-                AssertEqual(expectedLogEntry.SpanId, testData.SpanId, "LogEntry.SpanId");
+                AssertEqual(expectedLogEntry.TraceId, logEntry.TraceId, "LogEntry.TraceId");
+                AssertEqual(expectedLogEntry.SpanId, logEntry.SpanId, "LogEntry.SpanId");
             }
 
             this._output.WriteLine($"{DateTime.UtcNow}: Assert logs completed.");
@@ -205,16 +197,13 @@ namespace mqtt2otel.Tests._30_SystemTests
                     count++;
                     AssertEqual(expectedPoint.Value.ToString(), metricPoint.Value.ToString(), "MetricPoint.Value");
 
-                    var expectedTags = expectedPoint.Tags.Where(tag => !tag.Key.StartsWith(InternalAttributes.InternalAttributePrefix)).ToList().ToDictionary();
+                    var expectedTags = expectedPoint.Tags.ToList().ToDictionary();
 
                     List<KeyValuePair<string, object?>> actualTags = new();
 
                     foreach (var tag in metricPoint.Tags)
                     {
-                        if (!tag.Key.StartsWith(InternalAttributes.InternalAttributePrefix))
-                        {
-                            actualTags.Add(new KeyValuePair<string, object?>(tag.Key, tag.Value));
-                        }
+                        actualTags.Add(new KeyValuePair<string, object?>(tag.Key, tag.Value));
                     }
 
                     AssertEqual(expectedTags.Count, actualTags.Count, "tags.count");
@@ -236,28 +225,26 @@ namespace mqtt2otel.Tests._30_SystemTests
         /// Asserts that all expectations for metrics are meat.
         /// </summary>
         /// <param name="spanExpectations">The expectations to test against.</param>
-        /// <param name="exportBuilder">The export builder used when the message was processed.</param>
-        private void AssertTraceExpectations(List<SpanTestData> spanExpectations, OtelTestExporterBuilder exportBuilder)
+        /// <param name="createdSpans">The spans that have been created.</param>
+        private void AssertTraceExpectations(List<SpanTestData> spanExpectations, List<SpanTestData> createdSpans)
         {
             this._output.WriteLine($"{DateTime.UtcNow}: Asserting expected trace results.");
 
-            AssertEqual(spanExpectations.Count, exportBuilder.GetAllSpans().Count(), "traces.count");
-
-            var traces = exportBuilder.GetAllSpans().Select(keyValue => keyValue.Value).ToList();
+            AssertEqual(spanExpectations.Count, createdSpans.Count(), "traces.count");
 
             int receivedMetricIndex = 0;
 
             foreach (var expectedSpan in spanExpectations)
             {
-                var span = traces[receivedMetricIndex++];
+                var span = createdSpans[receivedMetricIndex++];
 
-                AssertEqual(expectedSpan.Name, span.DisplayName, "Span.Name");
+                AssertEqual(expectedSpan.Name, span.Name, "Span.Name");
                 AssertEqual(expectedSpan.Kind, span.Kind.ToString(), "Span.Kind");
                 AssertEqual(expectedSpan.Status, span.Status.ToString(), "Span.Status");
-                AssertEqual(expectedSpan.SpanId, span.Tags.Where(kv => kv.Key == InternalAttributes.SpanId).First().Value?.ToString(), "Span.SpanId");
-                AssertEqual(expectedSpan.TraceId, span.Tags.Where(kv => kv.Key == InternalAttributes.TraceId).First().Value?.ToString(), "Span.TraceId");
+                AssertEqual(expectedSpan.SpanId, span.SpanId, "Span.SpanId");
+                AssertEqual(expectedSpan.TraceId, span.TraceId, "Span.TraceId");
 
-                AssertTags(span.TagObjects.Select( tag => new KeyValuePair<string, string?>(tag.Key, tag.Value?.ToString())), expectedSpan.Attributes.ToAttributeStringDictionary(), $"Span '{span.DisplayName}' tags");
+                AssertTags(span.Attributes.ToAttributeStringDictionary(), expectedSpan.Attributes.ToAttributeStringDictionary(), $"Span '{span.Name}' tags");
 
                 int evtIndex = 0;
                 foreach (var evt in span.Events)
@@ -265,7 +252,7 @@ namespace mqtt2otel.Tests._30_SystemTests
                     var expectedEvent = expectedSpan.Events[evtIndex++];
 
                     AssertEqual(expectedEvent.Name, evt.Name, "Event Name");
-                    AssertTags(evt.Tags, expectedEvent.Attributes.ToDictionary(), $"Event {evt.Name} tags");
+                    AssertTags(evt.Attributes.ToDictionary(), expectedEvent.Attributes.ToDictionary(), $"Event {evt.Name} tags");
                 }
 
                 int linkIndex = 0;
@@ -340,10 +327,13 @@ namespace mqtt2otel.Tests._30_SystemTests
         /// <param name="id">An id to identify the use case in case of an error.</param>
         private void AssertTags(IEnumerable<KeyValuePair<string, string?>> tags, Dictionary<string, string?> expected, string id)
         {
-            var convertedTags = tags.Where(tag => !OtelAttribute.TestForInternalAttributeName(tag.Key)).Select(tag => new KeyValuePair<string, object?>(tag.Key, tag.Value));
-            var convertedExpectedTags = expected.Where(tag => !OtelAttribute.TestForInternalAttributeName(tag.Key)).Select(tag => new KeyValuePair<string, object?>(tag.Key, tag.Value));
+            AssertEqual(expected.Count(), tags.Count(), $"{id} count");
 
-            this.AssertTags(convertedTags, convertedExpectedTags.ToDictionary(), id);
+            foreach (var tag in tags)
+            {
+                Assert.True(expected.ContainsKey(tag.Key));
+                AssertEqual(expected[tag.Key]?.ToString(), tag.Value?.ToString(), $"{id} - Tag.Value for key {tag.Key}");
+            }
         }
 
         /// <summary>
@@ -354,16 +344,12 @@ namespace mqtt2otel.Tests._30_SystemTests
         /// <param name="id">An id to identify the use case in case of an error.</param>
         private void AssertTags(IEnumerable<KeyValuePair<string, object?>> tags, Dictionary<string, object?> expected, string id)
         {
-            var filteredTags = tags.Where(tag => !OtelAttribute.TestForInternalAttributeName(tag.Key));
-            AssertEqual(expected.Where( attribute => !OtelAttribute.TestForInternalAttributeName(attribute.Key)).Count(), filteredTags.Count(), $"{id} count");
+            AssertEqual(expected.Count(), tags.Count(), $"{id} count");
 
-            foreach (var tag in filteredTags)
+            foreach (var tag in tags)
             {
-                if (!OtelAttribute.TestForInternalAttributeName(tag.Key))
-                {
-                    Assert.True(expected.ContainsKey(tag.Key));
-                    AssertEqual(expected[tag.Key]?.ToString(), tag.Value?.ToString(), $"{id} - Tag.Value for key {tag.Key}");
-                }
+                Assert.True(expected.ContainsKey(tag.Key));
+                AssertEqual(expected[tag.Key]?.ToString(), tag.Value?.ToString(), $"{id} - Tag.Value for key {tag.Key}");
             }
         }
 

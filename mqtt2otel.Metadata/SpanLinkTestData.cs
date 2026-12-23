@@ -1,7 +1,9 @@
-﻿using System;
+﻿using mqtt2otel.OtelProvider;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
+using static OpenTelemetry.Proto.Trace.V1.Span.Types;
 
 namespace mqtt2otel.Metadata
 {
@@ -32,11 +34,11 @@ namespace mqtt2otel.Metadata
         /// <summary>
         /// Initializes a new instance of the <see cref="SpanLinkTestData"/> class.
         /// </summary>
-        public SpanLinkTestData(ActivityLink link)
+        public SpanLinkTestData(Link link)
         {
-            this.SpanId = link.Context.SpanId.ToString();
-            this.TraceId = link.Context.TraceId.ToString();
-            this.Tags = link.Tags;
+            this.SpanId = ActivitySpanId.CreateFromBytes(link.SpanId.Span).ToHexString();
+            this.TraceId = ActivityTraceId.CreateFromBytes(link.TraceId.Span).ToHexString();
+            this.Tags = AttributeProtoHelper.ToKeyValuePairs(link.Attributes);
         }
     }
 }

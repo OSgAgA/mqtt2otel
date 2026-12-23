@@ -1,5 +1,7 @@
-﻿using Microsoft.Playwright;
+﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit.v3;
+using Microsoft.VisualStudio.TestPlatform.ObjectModel.DataCollection;
 using mqtt2otel.Shared;
 using NCalc;
 using System;
@@ -157,6 +159,10 @@ namespace mqtt2otel.ManifestExplorer.Tests.Helper
                 options.RecordVideoDir = settings.VideoDir;
                 options.RecordVideoSize = new RecordVideoSize() { Width = settings.ScreenWidth, Height = settings.ScreenHeight };
             }
+
+            // Bootstrap sets scroll-behavior: smooth, and the page can still be scrolling when playwright calculated the click position.
+            // Bootstrap only scrolls smoothly if no reduced motion is requested. This should avoid race conditions and flaky UI-Tests.
+            options.ReducedMotion = ReducedMotion.Reduce; 
 
             return options;
         }
@@ -433,6 +439,15 @@ namespace mqtt2otel.ManifestExplorer.Tests.Helper
         protected async Task WaitForBlazorReadyAsync(float timeoutMs = 15000)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeoutMs);
+
+            // This line ensures, that we are not checking for the previous page.
+            //
+            // That could happen in the following scenario:
+            //   * Click button to load new page
+            //   * WaitForBlazorReadyAsync (no new page loaded, yet) checks for existing page
+            //   * New page loaded
+            //   * Further tests on not ready new page.
+            await Task.Delay(100); 
 
             await this.Page.Locator("[data-blazor-ready='true']").WaitForAsync(new LocatorWaitForOptions
             {

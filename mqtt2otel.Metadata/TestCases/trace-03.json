@@ -46,9 +46,58 @@
       "State": {
         "Spans": [
           {
-            "Created": "2026-11-24T22:00:01.1597016+01:00",
+            "Created": "2026-12-22T15:23:32.2806951Z",
             "Context": null,
             "ParentContext": null,
+            "TopicAttributes": "factory/line/device-id/_",
+            "CreateAttributesFromUserProperties": null,
+            "Id": "Booting Device_1234",
+            "Parent": null,
+            "EndOnCount": "",
+            "EndOnCountAsInt": null,
+            "EndCounter": 0,
+            "Started": "2026-12-22T15:23:32.2806951Z",
+            "Completed": "",
+            "StartedAsDateTime": "2026-12-22T15:23:32.2806951Z",
+            "CompletedAsDateTime": null,
+            "LinkTo": [],
+            "Events": [],
+            "Kind": 0,
+            "Status": 0,
+            "RetentionInSeconds": 3600,
+            "RetentionStrategy": 7,
+            "RetentionExceededEvent": {
+              "SpanId": "",
+              "TopicAttributes": "factory/line/device-id/_/sensor-id/_",
+              "CreateAttributesFromUserProperties": true,
+              "Timestamp": null,
+              "TimestampAsDateTime": null,
+              "IsActive": true,
+              "OtelConnection": "default-connection",
+              "OtelScope": null,
+              "LogMessageDetails": true,
+              "AllowRuleDeactivation": true,
+              "AllowRuleDeactivationByTopic": true,
+              "AllowRuleDeactivationByItem": true,
+              "BlockedTopicLimit": 3,
+              "Attributes": [],
+              "Slug": "span_retention_time_expired_6b81d70a",
+              "InternalId": "d928c009-9d79-435e-9088-5523ede06db1",
+              "Name": "Span retention time expired.",
+              "Description": "",
+              "ImportFrom": null
+            },
+            "WaitForLateSpanEventsInS": 0,
+            "Timestamp": null,
+            "TimestampAsDateTime": null,
+            "IsActive": true,
+            "OtelConnection": "default-connection",
+            "OtelScope": null,
+            "LogMessageDetails": null,
+            "AllowRuleDeactivation": null,
+            "AllowRuleDeactivationByTopic": null,
+            "AllowRuleDeactivationByItem": null,
+            "BlockedTopicLimit": null,
             "Attributes": [
               {
                 "Key": "factory",
@@ -66,56 +115,8 @@
                 "IsInternal": false
               }
             ],
-            "TopicAttributes": "factory/line/device-id/_",
-            "CreateAttributesFromUserProperties": null,
-            "Id": "Booting Device_1234",
-            "Parent": null,
-            "EndOnCount": null,
-            "EndCounter": 0,
-            "Started": "2026-11-24T21:00:01.1521837Z",
-            "Completed": "",
-            "StartedAsDateTime": "2026-11-24T21:00:01.1521837Z",
-            "CompletedAsDateTime": null,
-            "LinkTo": [],
-            "Events": [],
-            "Kind": 0,
-            "Status": 0,
-            "RetentionInSeconds": 3600,
-            "RetentionStrategy": 7,
-            "RetentionExceededEvent": {
-              "SpanId": "",
-              "TopicAttributes": "factory/line/device-id/_/sensor-id/_",
-              "CreateAttributesFromUserProperties": true,
-              "Timestamp": null,
-              "TimestampAsDateTime": "2026-11-24T21:00:01.1597584Z",
-              "Attributes": [],
-              "IsActive": true,
-              "OtelConnection": "default-connection",
-              "OtelScope": null,
-              "LogMessageDetails": true,
-              "AllowRuleDeactivation": true,
-              "AllowRuleDeactivationByTopic": true,
-              "AllowRuleDeactivationByItem": true,
-              "BlockedTopicLimit": 3,
-              "Slug": "span_retention_time_expired_6b81d70a",
-              "InternalId": "3b464ffa-c9b1-45c3-9431-982d8e66654a",
-              "Name": "Span retention time expired.",
-              "Description": "",
-              "ImportFrom": null
-            },
-            "WaitForLateSpanEventsInS": 0,
-            "IsCompleted": false,
-            "IsRetentionExceeded": false,
-            "IsActive": true,
-            "OtelConnection": "default-connection",
-            "OtelScope": null,
-            "LogMessageDetails": null,
-            "AllowRuleDeactivation": null,
-            "AllowRuleDeactivationByTopic": null,
-            "AllowRuleDeactivationByItem": null,
-            "BlockedTopicLimit": null,
             "Slug": "booting_device_0d4f46aa",
-            "InternalId": "faa90463-d64f-4bfe-b254-9f0030382f75",
+            "InternalId": "3be188a4-1d69-49af-a111-8de5ebbfcd77",
             "Name": "Booting device",
             "Description": "",
             "ImportFrom": null
@@ -127,9 +128,10 @@
             "Sent": null,
             "TraceId": "dc60fcb9f59f80b41180ada8aaa3de36",
             "SpanId": "8ad9cd275e9262b9",
+            "TraceIdAsBytes": {},
+            "SpanIdAsBytes": {},
             "RetentionInSeconds": 3600,
-            "Created": "2026-11-24T21:00:01.1597934Z",
-            "IsExpired": false
+            "Created": "2026-12-22T15:23:32.2810709Z"
           }
         ],
         "TraceIdProviderState": {
@@ -143,10 +145,10 @@
       "Metrics": [],
       "Logs": [
         {
-          "Timestamp": "2026-11-24T21:00:01.245947Z",
+          "Timestamp": "2026-12-22T15:23:32.3696491Z",
           "LogLevel": 2,
           "Body": "Sensor is now available",
-          "CategoryName": "mqtt2otel",
+          "CategoryName": "",
           "Attributes": {
             "factory": "FactoryA",
             "line": "ProductionLine01",
@@ -156,14 +158,13 @@
           "SpanId": "8ad9cd275e9262b9",
           "TraceId": "dc60fcb9f59f80b41180ada8aaa3de36",
           "TraceState": null,
-          "TraceFlags": 2,
           "Connection": {
-            "Name": "",
+            "Name": "No name",
             "ServiceName": "mqtt2otel",
             "ServiceVersion": "1.0.0",
             "ServiceNamespace": null,
             "MinimumLogLevel": "Information",
-            "EndpointAddress": "http://localhost:4317"
+            "EndpointAddress": ""
           }
         }
       ],
@@ -171,35 +172,19 @@
       "State": {
         "Spans": [
           {
-            "Created": "2026-11-24T22:00:01.2526392+01:00",
+            "Created": "2026-12-22T15:23:32.2806951Z",
             "Context": null,
             "ParentContext": null,
-            "Attributes": [
-              {
-                "Key": "factory",
-                "Value": "Factory-A",
-                "IsInternal": false
-              },
-              {
-                "Key": "line",
-                "Value": "ProductionLine-01",
-                "IsInternal": false
-              },
-              {
-                "Key": "device-id",
-                "Value": "Device_1234",
-                "IsInternal": false
-              }
-            ],
             "TopicAttributes": "factory/line/device-id/_",
             "CreateAttributesFromUserProperties": null,
             "Id": "Booting Device_1234",
             "Parent": null,
-            "EndOnCount": null,
+            "EndOnCount": "",
+            "EndOnCountAsInt": null,
             "EndCounter": 0,
-            "Started": "2026-11-24T21:00:01.1521837Z",
+            "Started": "2026-12-22T15:23:32.2806951Z",
             "Completed": "",
-            "StartedAsDateTime": "2026-11-24T21:00:01.1521837Z",
+            "StartedAsDateTime": "2026-12-22T15:23:32.2806951Z",
             "CompletedAsDateTime": null,
             "LinkTo": [],
             "Events": [
@@ -207,8 +192,16 @@
                 "SpanId": "Booting Device_1234",
                 "TopicAttributes": "factory/line/device-id/_/sensor-id/_",
                 "CreateAttributesFromUserProperties": true,
-                "Timestamp": "2026-11-24T21:00:01.2460185Z",
-                "TimestampAsDateTime": "2026-11-24T21:00:01.2460185Z",
+                "Timestamp": "2026-12-22T15:23:32.3694379Z",
+                "TimestampAsDateTime": "2026-12-22T15:23:32.3694379Z",
+                "IsActive": true,
+                "OtelConnection": "default-connection",
+                "OtelScope": null,
+                "LogMessageDetails": true,
+                "AllowRuleDeactivation": true,
+                "AllowRuleDeactivationByTopic": true,
+                "AllowRuleDeactivationByItem": true,
+                "BlockedTopicLimit": 3,
                 "Attributes": [
                   {
                     "Key": "factory",
@@ -231,16 +224,8 @@
                     "IsInternal": false
                   }
                 ],
-                "IsActive": true,
-                "OtelConnection": "default-connection",
-                "OtelScope": null,
-                "LogMessageDetails": true,
-                "AllowRuleDeactivation": true,
-                "AllowRuleDeactivationByTopic": true,
-                "AllowRuleDeactivationByItem": true,
-                "BlockedTopicLimit": 3,
                 "Slug": "sensor_234_reported_ready_1c5bc1d8",
-                "InternalId": "cdc00988-6686-45f5-8d43-5dae7b319e5a",
+                "InternalId": "263c6b58-efa2-445e-a1c3-d80d6e9401f7",
                 "Name": "Sensor 234 reported ready.",
                 "Description": "",
                 "ImportFrom": null
@@ -255,8 +240,7 @@
               "TopicAttributes": "factory/line/device-id/_/sensor-id/_",
               "CreateAttributesFromUserProperties": true,
               "Timestamp": null,
-              "TimestampAsDateTime": "2026-11-24T21:00:01.2527354Z",
-              "Attributes": [],
+              "TimestampAsDateTime": null,
               "IsActive": true,
               "OtelConnection": "default-connection",
               "OtelScope": null,
@@ -265,15 +249,16 @@
               "AllowRuleDeactivationByTopic": true,
               "AllowRuleDeactivationByItem": true,
               "BlockedTopicLimit": 3,
+              "Attributes": [],
               "Slug": "span_retention_time_expired_6b81d70a",
-              "InternalId": "fc447d50-15e6-4c4c-9e34-e16e30bc23d5",
+              "InternalId": "d2159442-abe7-4b50-92dc-25037478fb32",
               "Name": "Span retention time expired.",
               "Description": "",
               "ImportFrom": null
             },
             "WaitForLateSpanEventsInS": 0,
-            "IsCompleted": false,
-            "IsRetentionExceeded": false,
+            "Timestamp": null,
+            "TimestampAsDateTime": null,
             "IsActive": true,
             "OtelConnection": "default-connection",
             "OtelScope": null,
@@ -282,8 +267,25 @@
             "AllowRuleDeactivationByTopic": null,
             "AllowRuleDeactivationByItem": null,
             "BlockedTopicLimit": null,
+            "Attributes": [
+              {
+                "Key": "factory",
+                "Value": "Factory-A",
+                "IsInternal": false
+              },
+              {
+                "Key": "line",
+                "Value": "ProductionLine-01",
+                "IsInternal": false
+              },
+              {
+                "Key": "device-id",
+                "Value": "Device_1234",
+                "IsInternal": false
+              }
+            ],
             "Slug": "booting_device_0d4f46aa",
-            "InternalId": "0c30d905-48b6-470e-a3ce-c7657b450d1c",
+            "InternalId": "0daab3e1-2673-4dcf-ae3e-05b0783c792f",
             "Name": "Booting device",
             "Description": "",
             "ImportFrom": null
@@ -295,9 +297,10 @@
             "Sent": null,
             "TraceId": "dc60fcb9f59f80b41180ada8aaa3de36",
             "SpanId": "8ad9cd275e9262b9",
+            "TraceIdAsBytes": {},
+            "SpanIdAsBytes": {},
             "RetentionInSeconds": 3600,
-            "Created": "2026-11-24T21:00:01.2527746Z",
-            "IsExpired": false
+            "Created": "2026-12-22T15:23:32.2810709Z"
           }
         ],
         "TraceIdProviderState": {
@@ -313,14 +316,14 @@
       "Spans": [
         {
           "Connection": {
-            "Name": "",
-            "ServiceName": "mqtt2otel",
+            "Name": "default-connection",
+            "ServiceName": "default-service",
             "ServiceVersion": "1.0.0",
-            "ServiceNamespace": null,
+            "ServiceNamespace": "default-service-namespace",
             "MinimumLogLevel": "Information",
-            "EndpointAddress": "http://localhost:4317"
+            "EndpointAddress": "https://my-otel-endpoint.org"
           },
-          "StartUtc": "2026-11-24T21:00:01.1521837Z",
+          "StartUtc": "2026-12-22T15:23:32.2806951Z",
           "Attributes": [
             {
               "Key": "factory",
@@ -338,12 +341,12 @@
               "IsInternal": false
             }
           ],
-          "Duration": "00:00:00.2041098",
+          "EndUtc": "2026-12-22T15:23:32.4597221Z",
           "TraceId": "dc60fcb9f59f80b41180ada8aaa3de36",
           "SpanId": "8ad9cd275e9262b9",
-          "ParentSpanId": "0000000000000000",
+          "ParentSpanId": null,
           "Name": "Booting device",
-          "Kind": "Internal",
+          "Kind": "Unspecified",
           "Status": "Unset",
           "Events": [
             {
@@ -366,7 +369,7 @@
                   "Value": "234"
                 }
               ],
-              "Timestamp": "2026-11-24T21:00:01.2460185+00:00"
+              "Timestamp": "2026-12-22T15:23:32.3694379+00:00"
             }
           ],
           "Links": []

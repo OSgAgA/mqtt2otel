@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
-using mqtt2otel.Shared.Helper;
+using mqtt2otel.Helper;
+using mqtt2otel.OtelProvider;
 using mqtt2otel.Shated;
 using OpenTelemetry.Logs;
 using System;
@@ -8,6 +9,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using YamlDotNet.Serialization;
+using static Grpc.Core.Metadata;
 
 namespace mqtt2otel.Metadata
 {
@@ -57,11 +59,6 @@ namespace mqtt2otel.Metadata
         public string? TraceState { get; set; } = null;
 
         /// <summary>
-        /// Gets or sets the expected trace flags.
-        /// </summary>
-        public ActivityTraceFlags TraceFlags { get; set; } = new();
-
-        /// <summary>
         /// Gets or sets the connection information.
         /// </summary>
         public OtelServerConnectionInfo Connection { get; set; } = new();
@@ -73,27 +70,37 @@ namespace mqtt2otel.Metadata
         /// </summary>
         public LogTestData() { }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="LogTestData"/> class.
-        /// </summary>
-        /// <param name="entry">The log entry, that defines the expectation.</param>
-        /// <param name="connection">The otel connection name.</param>
-        public LogTestData(LogRecord entry, OtelServerConnectionInfo connection)
+        public static List<LogTestData> FromExporters(List<IOtelExporter> exporters)
         {
-            this.Connection = connection;
+            var result = new List<LogTestData>();
 
-            this.Timestamp = entry.Timestamp;
-            this.LogLevel = entry.LogLevel;
-            this.Body = entry.Body;
-            this.CategoryName = entry.CategoryName;
-
-            if (entry.Attributes != null)
+            foreach (var exporter in exporters)
             {
-                entry.ForEachScope<object?>((scope, state) => this.GetScope(scope, state), null);
+                foreach (var resource in exporter.Resources)
+                {
+                    foreach (var protoRecord in resource.Logging.Records)
+                    {
+                        var newLogEntry = new LogTestData();
+
+                        newLogEntry.Timestamp = DateTimeHelper.UnixNanoToDateTimeOffset(protoRecord.TimeUnixNano).UtcDateTime;
+                        newLogEntry.LogLevel = TypeHelper.SeverityNumberToLogLevel(protoRecord.SeverityNumber);
+                        newLogEntry.Body = protoRecord.Body.StringValue;
+                        newLogEntry.CategoryName = protoRecord.EventName;
+
+                        if (protoRecord.Attributes != null)
+                        {
+                            newLogEntry.Attributes = AttributeProtoHelper.ToKeyValuePairs(protoRecord.Attributes).ToDictionary();
+                        }
+
+                        if (protoRecord.TraceId.Length > 0) newLogEntry.TraceId = ActivityTraceId.CreateFromBytes(protoRecord.TraceId.Span).ToHexString();
+                        if (protoRecord.SpanId.Length > 0) newLogEntry.SpanId = ActivitySpanId.CreateFromBytes(protoRecord.SpanId.Span).ToHexString();
+
+                        result.Add(newLogEntry);
+                    }
+                }
             }
 
-            this.TraceState = entry.TraceState;
-            this.TraceFlags = entry.TraceFlags;
+            return result;
         }
 
         /// <inheritdoc/>
@@ -131,37 +138,7 @@ namespace mqtt2otel.Metadata
             sb.Append("  Trace state: ");
             sb.AppendLine(this.TraceState);
 
-            sb.Append("  Trace state: ");
-            sb.AppendLine(this.TraceFlags.ToString());
-
             return sb.ToString();
-        }
-
-        /// <summary>
-        /// Called from ForEachScope to gather scope inforamation for the current loger.
-        /// </summary>
-        /// <param name="scope">The scope that should be added.</param>
-        /// <param name="state">The current state. Will be ignored.</param>
-        private void GetScope(LogRecordScope scope, object? state)
-        {
-            if (scope.Scope is List<KeyValuePair<string, object>> typedScope && typedScope != null)
-            {
-                foreach (var attribute in typedScope.ToDictionary<string, object>())
-                {
-                    if (attribute.Key == InternalAttributes.SpanId)
-                    {
-                        this.SpanId = attribute.Value.ToString() ?? string.Empty;
-                    }
-                    else if (attribute.Key == InternalAttributes.TraceId)
-                    {
-                        this.TraceId = attribute.Value.ToString() ?? string.Empty;
-                    } else
-                    {
-                        this.Attributes.Add(attribute.Key, attribute.Value);
-
-                    }
-                }
-            }
         }
     }
 }

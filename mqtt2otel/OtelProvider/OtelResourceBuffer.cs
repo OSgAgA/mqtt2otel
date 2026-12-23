@@ -1,9 +1,13 @@
-﻿using mqtt2otel.Shared.Helper;
+﻿using Microsoft.Extensions.Logging;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Proto.Collector.Logs.V1;
 using OpenTelemetry.Proto.Collector.Metrics.V1;
+using OpenTelemetry.Proto.Collector.Trace.V1;
 using OpenTelemetry.Proto.Common.V1;
+using OpenTelemetry.Proto.Logs.V1;
 using OpenTelemetry.Proto.Metrics.V1;
 using OpenTelemetry.Proto.Resource.V1;
+using OpenTelemetry.Proto.Trace.V1;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -26,15 +30,16 @@ namespace mqtt2otel.OtelProvider
         /// <param name="scope">The otel scope.</param>
         public OtelResourceBuffer(IOtelExporter exporter, string? serviceName, string? serviceNamespace, string? serviceVersion, List<OtelAttribute> attributes, OtelScopeBuffer scope)
         {
-            if (serviceName != null) this.Resource.Attributes.Add(AttributeHelper.Attr("service.name", serviceName));
-            if (serviceNamespace != null) this.Resource.Attributes.Add(AttributeHelper.Attr("service.namespace", serviceNamespace));
-            if (serviceVersion != null) this.Resource.Attributes.Add(AttributeHelper.Attr("service.version", serviceVersion));
+            if (serviceName != null) this.Resource.Attributes.Add(AttributeProtoHelper.Attr("service.name", serviceName));
+            if (serviceNamespace != null) this.Resource.Attributes.Add(AttributeProtoHelper.Attr("service.namespace", serviceNamespace));
+            if (serviceVersion != null) this.Resource.Attributes.Add(AttributeProtoHelper.Attr("service.version", serviceVersion));
 
-            attributes.ForEach(attribute => AttributeHelper.FromOtelAttribute(attribute));
+            attributes.ForEach(attribute => AttributeProtoHelper.FromOtelAttribute(attribute));
 
             this.Exporter = exporter;
             exporter.Resources.Add(this);
             this.Scope = scope;
+            this.Trace = new OtelTraceBuffer();
         }
 
         /// <summary>
@@ -51,6 +56,16 @@ namespace mqtt2otel.OtelProvider
         /// Gets or sets a list of all metrics associated with this resource.
         /// </summary>
         public List<OtelMetricBuffer> Metrics { get; set; } = new();
+
+        /// <summary>
+        /// Gets or sets a list of all spans associated with the resource.
+        /// </summary>
+        public OtelTraceBuffer Trace { get; private set; } = new();
+
+        /// <summary>
+        /// Gets or sets the logging buffer associated with the resource.
+        /// </summary>
+        public OtelLogBuffer Logging { get; set; } = new(SeverityNumber.Unspecified);
 
         /// <summary>
         /// Gets or sets the scope of the resource.
@@ -71,6 +86,36 @@ namespace mqtt2otel.OtelProvider
         }
 
         /// <summary>
+        /// Adds a new trace to the resource.
+        /// </summary>
+        /// <param name="trace">The trace to be added.</param>
+        /// <returns>The added trace.</returns>
+        public OtelTraceBuffer SetTraceBuffer(OtelTraceBuffer trace)
+        {
+            this.Trace.SpanAdded -= this.OnSpanAdded;
+
+            trace.SpanAdded += this.OnSpanAdded;
+            this.Trace = trace;
+
+            return trace;
+        }
+
+        /// <summary>
+        /// Sets a new log entry to the resource.
+        /// </summary>
+        /// <param name="log">The log to be added.</param>
+        /// <returns>The added log.</returns>
+        public OtelLogBuffer SetLogBuffer(OtelLogBuffer log)
+        {
+            log.LogAdded -= this.OnLogEntryAdded;
+
+            log.LogAdded += this.OnLogEntryAdded;
+            this.Logging = log;
+
+            return log;
+        }
+
+        /// <summary>
         /// Called when a data point was added to a metric, that is associated with this resource.
         /// </summary>
         /// <param name="sender">The sender of the event. This is the metric, where a data point has been added.</param>
@@ -84,6 +129,32 @@ namespace mqtt2otel.OtelProvider
         }
 
         /// <summary>
+        /// Called when a span was added to a trace, that is associated with this resource.
+        /// </summary>
+        /// <param name="sender">The sender of the event. This is the trace, where a data point has been added.</param>
+        /// <param name="args">The event args.</param>
+        public async void OnSpanAdded(object? sender, SpanAddedEventArgs args)
+        {
+            if (sender != null && sender is OtelTraceBuffer trace)
+            {
+                await this.Exporter.ResourceTraceWasUpdated(this, trace, args);
+            }
+        }
+
+        /// <summary>
+        /// Called when a log entry was added to a log, that is associated with this resource.
+        /// </summary>
+        /// <param name="sender">The sender of the event. This is the log buffer, where an entry has been added.</param>
+        /// <param name="args">The event args.</param>
+        public async void OnLogEntryAdded(object? sender, LogAddedEventArgs args)
+        {
+            if (sender != null && sender is OtelLogBuffer log)
+            {
+                await this.Exporter.ResourceLogWasUpdated(this, log, args);
+            }
+        }
+
+        /// <summary>
         /// Create all provided metrics, so that it can be exported via the exporter.
         /// 
         /// The metrics will be blocked, so that no new messages can be added until the metrics
@@ -91,7 +162,7 @@ namespace mqtt2otel.OtelProvider
         /// </summary>
         /// <param name="metrics">The metrics to be created.</param>
         /// <returns>The created metric representation.</returns>
-        public ExportMetricsServiceRequest CreateMetrics(List<OtelMetricBuffer> metricsCollection)
+        public async Task<ExportMetricsServiceRequest> CreateMetrics(OtelMetricBuffer[] metricsCollection)
         {
             var metrics = new ResourceMetrics
             {
@@ -100,10 +171,9 @@ namespace mqtt2otel.OtelProvider
 
             foreach (var metric in metricsCollection)
             {
-                metric.Block();
-                if (metric.ContainsValues())
+                if (await metric.ContainsValues())
                 {
-                    metrics.ScopeMetrics.Add(metric.CreateMetric(this.Scope));
+                    metrics.ScopeMetrics.Add(await metric.CreateMetric(this.Scope));
                 }
             }
 
@@ -116,10 +186,72 @@ namespace mqtt2otel.OtelProvider
         }
 
         /// <summary>
+        /// Create all provided traces, so that it can be exported via the exporter.
+        /// 
+        /// The traces will be blocked, so that no new messages can be added until the metrics
+        /// are unblocked again via 
+        /// </summary>
+        /// <param name="metrics">The metrics to be created.</param>
+        /// <returns>The created metric representation.</returns>
+        public async Task<ExportTraceServiceRequest> CreateTraces(OtelTraceBuffer[] tracesCollection)
+        {
+            var resource = new ResourceSpans
+            {
+                Resource = this.Resource,
+            };
+
+            foreach (var trace in tracesCollection)
+            {
+                if (await trace.ContainsValues())
+                {
+                    resource.ScopeSpans.Add(await trace.CreateScopeSpans(this.Scope));
+                }
+            }
+
+            var request = new ExportTraceServiceRequest
+            {
+                ResourceSpans = { resource }
+            };
+
+            return request;
+        }
+
+        /// <summary>
+        /// Create all provided logs, so that it can be exported via the exporter.
+        /// 
+        /// The logs will be blocked, so that no new messages can be added until the metrics
+        /// are unblocked again via 
+        /// </summary>
+        /// <param name="metrics">The metrics to be created.</param>
+        /// <returns>The created metric representation.</returns>
+        public async Task<ExportLogsServiceRequest> CreateLogs(OtelLogBuffer[] logsCollection)
+        {
+            var resource = new ResourceLogs
+            {
+                Resource = this.Resource,
+            };
+
+            foreach (var log in logsCollection)
+            {
+                if (await log.ContainsValues())
+                {
+                    resource.ScopeLogs.Add(await log.CreateScopeLogs(this.Scope));
+                }
+            }
+
+            var request = new ExportLogsServiceRequest
+            {
+                ResourceLogs = { resource }
+            };
+
+            return request;
+        }
+
+        /// <summary>
         /// Unblocks the provided metrics, so that they can process messages again.
         /// </summary>
         /// <param name="metricsCollection">The metrics to be unblocked.</param>
-        public void UnblockMetrics(List<OtelMetricBuffer> metricsCollection)
+        public void UnblockMetrics(OtelMetricBuffer[] metricsCollection)
         {
             foreach (var metric in metricsCollection)
             {
@@ -128,14 +260,62 @@ namespace mqtt2otel.OtelProvider
         }
 
         /// <summary>
+        /// Unblocks the provided traces, so that they can process messages again.
+        /// </summary>
+        /// <param name="tracesCollection">The traces to be unblocked.</param>
+        public void UnblockTraces(OtelTraceBuffer[] tracesCollection)
+        {
+            foreach (var trace in tracesCollection)
+            {
+                trace.Unblock();
+            }
+        }
+
+        /// <summary>
+        /// Unblocks the provided logs, so that they can process messages again.
+        /// </summary>
+        /// <param name="logsCollection">The logs to be unblocked.</param>
+        public void UnblockLogs(OtelLogBuffer[] logsCollection)
+        {
+            foreach (var log in logsCollection)
+            {
+                log.Unblock();
+            }
+        }
+
+        /// <summary>
         /// Clears the metric buffers.
         /// </summary>
         /// <param name="metrics">The metrics to be cleared.</param>
-        public void ClearMetricBuffers(List<OtelMetricBuffer> metrics)
+        public void ClearMetricBuffers(OtelMetricBuffer[] metrics)
         {
-            foreach(var metric in metrics)
+            foreach (var metric in metrics)
             {
                 metric.ClearBuffer();
+            }
+        }
+
+        /// <summary>
+        /// Clears the trace buffers.
+        /// </summary>
+        /// <param name="metrics">The metrics to be cleared.</param>
+        public async Task ClearTraceBuffers(OtelTraceBuffer[] traces)
+        {
+            foreach (var trace in traces)
+            {
+                await trace.ClearBuffer();
+            }
+        }
+
+        /// <summary>
+        /// Clears the log buffers.
+        /// </summary>
+        /// <param name="metrics">The metrics to be cleared.</param>
+        public async Task ClearLogBuffers(OtelLogBuffer[] logs)
+        {
+            foreach (var log in logs)
+            {
+                await log.ClearBuffer();
             }
         }
     }
